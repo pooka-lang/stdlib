@@ -12,9 +12,7 @@ The standard library for [Pooka](https://github.com/pooka-lang/pooka), for use w
 
 See the [documentation](https://pooka-stdlib.hexdocs.pm/) for the API and examples. Compiler installation and language information are in the [Pooka repository](https://github.com/pooka-lang/pooka).
 
-## Usage
-
-Add the library to your Pooka project:
+## Installation
 
 ```sh
 pooka add pooka_stdlib
@@ -28,6 +26,8 @@ pooka_stdlib = ">= 0.1.0 and <= 1.0.0"
 ```
 
 > Standard Library comes as a dependency in all new Pooka projects.
+
+## Usage
 
 ```pooka
 module main
