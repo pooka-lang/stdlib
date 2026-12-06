@@ -1,0 +1,559 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//// Read a timestamp as a date and a time of day in UTC, and write it the ways
+//// the internet expects.
+////
+//// A `DateTime` is a UTC calendar reading: year, month, day, hour, minute,
+//// second and millisecond. It converts to and from `time.Timestamp` exactly,
+//// on the proleptic Gregorian calendar, for any year. There are no time
+//// zones here and no leap seconds; parsing accepts a numeric UTC offset and
+//// converts to UTC at once.
+////
+//// | Format | Example | Used by |
+//// | --- | --- | --- |
+//// | `to_iso8601` | `2026-12-06T20:39:41Z` | JSON, logs, RFC 3339 |
+//// | `to_compact` | `20261206T203941Z` | AWS request signing |
+//// | `to_http_date` | `Sun, 06 Dec 2026 20:39:41 GMT` | HTTP `Date`, `Expires`, cookies |
+////
+//// ```pooka
+//// import pooka/calendar
+//// import pooka/time
+////
+//// let moment = calendar.from_timestamp(time.Timestamp(1796589581000))
+//// assert moment.to_iso8601() == "2026-12-06T20:39:41Z"
+//// assert moment.to_http_date() == "Sun, 06 Dec 2026 20:39:41 GMT"
+//// ```
+
+module calendar
+
+import pooka/int
+import pooka/list
+import pooka/string
+import pooka/time
+
+/// Why a date could not be made or read.
+enum CalendarError {
+  /// A field is out of range, such as month 13, February 30 or hour 24.
+  InvalidDate,
+  /// The text does not follow the format being parsed.
+  InvalidFormat
+}
+
+/// A day of the week.
+enum Weekday {
+  Monday,
+  Tuesday,
+  Wednesday,
+  Thursday,
+  Friday,
+  Saturday,
+  Sunday
+}
+
+/// A UTC calendar reading with millisecond precision. Make one with
+/// `date_time`, which checks every field, or `from_timestamp`.
+class DateTime(
+  year: Int,
+  month: Int,
+  day: Int,
+  hour: Int,
+  minute: Int,
+  second: Int,
+  millisecond: Int,
+) {
+  /// The same moment as a timestamp.
+  ///
+  /// ```pooka
+  /// import pooka/calendar
+  ///
+  /// let assert Ok(epoch) = calendar.date_time(1970, 1, 1, 0, 0, 0, 0)
+  /// assert epoch.to_timestamp().milliseconds == 0
+  /// ```
+  to_timestamp() -> time.Timestamp {
+    let days = _days_from_civil(year, month, day)
+    time.Timestamp(
+      (((days * 24 + hour) * 60 + minute) * 60 + second) * 1000 + millisecond,
+    )
+  }
+
+  /// The day of the week.
+  ///
+  /// ```pooka
+  /// import pooka/calendar
+  ///
+  /// let assert Ok(day) = calendar.date_time(2026, 12, 6, 12, 0, 0, 0)
+  /// assert day.weekday() == calendar.Weekday.Sunday
+  /// ```
+  weekday() -> Weekday {
+    // 1970-01-01 was a Thursday.
+    match _floor_mod(_days_from_civil(year, month, day) + 3, 7) {
+      0 -> Weekday.Monday
+      1 -> Weekday.Tuesday
+      2 -> Weekday.Wednesday
+      3 -> Weekday.Thursday
+      4 -> Weekday.Friday
+      5 -> Weekday.Saturday
+      _ -> Weekday.Sunday
+    }
+  }
+
+  /// RFC 3339 text in UTC: `2026-12-06T20:39:41Z`, with `.123` before the
+  /// `Z` when there are milliseconds.
+  ///
+  /// ```pooka
+  /// import pooka/calendar
+  ///
+  /// let assert Ok(moment) = calendar.date_time(2026, 3, 9, 7, 5, 2, 40)
+  /// assert moment.to_iso8601() == "2026-03-09T07:05:02.040Z"
+  /// ```
+  to_iso8601() -> String {
+    let fraction = match millisecond {
+      0 -> ""
+      _ -> "." + _pad(millisecond, 3)
+    }
+    let date = _year(year) + "-" + _pad(month, 2) + "-" + _pad(day, 2)
+    let clock = _pad(hour, 2) + ":" + _pad(minute, 2) + ":" + _pad(second, 2)
+    date + "T" + clock + fraction + "Z"
+  }
+
+  /// The ISO 8601 basic format AWS signing uses: `20261206T203941Z`.
+  /// Milliseconds are left out.
+  ///
+  /// ```pooka
+  /// import pooka/calendar
+  ///
+  /// let assert Ok(moment) = calendar.date_time(2013, 5, 24, 0, 0, 0, 0)
+  /// assert moment.to_compact() == "20130524T000000Z"
+  /// ```
+  to_compact() -> String {
+    let date = _year(year) + _pad(month, 2) + _pad(day, 2)
+    date + "T" + _pad(hour, 2) + _pad(minute, 2) + _pad(second, 2) + "Z"
+  }
+
+  /// The HTTP date format, IMF-fixdate (RFC 9110, section 5.6.7):
+  /// `Sun, 06 Dec 2026 20:39:41 GMT`. Milliseconds are left out.
+  ///
+  /// ```pooka
+  /// import pooka/calendar
+  ///
+  /// let assert Ok(moment) = calendar.date_time(1994, 11, 6, 8, 49, 37, 0)
+  /// assert moment.to_http_date() == "Sun, 06 Nov 1994 08:49:37 GMT"
+  /// ```
+  to_http_date() -> String {
+    let date = _pad(day, 2) + " " + _month_name(month) + " " + _year(year)
+    let clock = _pad(hour, 2) + ":" + _pad(minute, 2) + ":" + _pad(second, 2)
+    _weekday_name(weekday()) + ", " + date + " " + clock + " GMT"
+  }
+}
+
+/// A checked `DateTime`. The month runs 1 to 12, the day to the end of that
+/// month (leap years included), the hour 0 to 23, minute and second 0 to
+/// 59, and the millisecond 0 to 999.
+///
+/// ```pooka
+/// import pooka/calendar
+///
+/// let assert Ok(_) = calendar.date_time(2024, 2, 29, 0, 0, 0, 0)
+/// assert calendar.date_time(2025, 2, 29, 0, 0, 0, 0)
+///   == Error(calendar.CalendarError.InvalidDate)
+/// ```
+date_time(
+  year: Int,
+  month: Int,
+  day: Int,
+  hour: Int,
+  minute: Int,
+  second: Int,
+  millisecond: Int,
+) -> Result(DateTime, CalendarError) {
+  let day_ok = day >= 1 && day <= days_in_month(year, month)
+  let clock_ok = _within(hour, 23) && _within(minute, 59) && _within(second, 59)
+  let valid = day_ok && clock_ok && _within(millisecond, 999)
+  match valid {
+    True -> Ok(DateTime(year, month, day, hour, minute, second, millisecond))
+    False -> Error(CalendarError.InvalidDate)
+  }
+}
+
+/// The UTC reading of a timestamp. Timestamps before 1970 work too.
+///
+/// ```pooka
+/// import pooka/calendar
+/// import pooka/time
+///
+/// assert calendar.from_timestamp(time.Timestamp(-1)).to_iso8601()
+///   == "1969-12-31T23:59:59.999Z"
+/// ```
+from_timestamp(timestamp: time.Timestamp) -> DateTime {
+  let total = timestamp.milliseconds
+  let days = _floor_div(total, 86400000)
+  let rest = total - days * 86400000
+  let #(year, month, day) = _civil_from_days(days)
+  DateTime(
+    year,
+    month,
+    day,
+    _div(rest, 3600000),
+    _div(rest, 60000) % 60,
+    _div(rest, 1000) % 60,
+    rest % 1000,
+  )
+}
+
+/// The current UTC date and time.
+///
+/// ```pooka
+/// import pooka/calendar
+///
+/// assert calendar.now().year >= 2026
+/// ```
+now() -> DateTime {
+  from_timestamp(time.now())
+}
+
+/// Whether `year` has a February 29.
+///
+/// ```pooka
+/// import pooka/calendar
+///
+/// assert calendar.is_leap_year(2024)
+/// assert !calendar.is_leap_year(1900)
+/// assert calendar.is_leap_year(2000)
+/// ```
+is_leap_year(year: Int) -> Bool {
+  let century = _floor_mod(year, 100) == 0
+  _floor_mod(year, 4) == 0 && (!century || _floor_mod(year, 400) == 0)
+}
+
+/// How many days `month` (1 to 12) has in `year`, or 0 for a month out of
+/// range.
+///
+/// ```pooka
+/// import pooka/calendar
+///
+/// assert calendar.days_in_month(2024, 2) == 29
+/// assert calendar.days_in_month(2026, 4) == 30
+/// assert calendar.days_in_month(2026, 13) == 0
+/// ```
+days_in_month(year: Int, month: Int) -> Int {
+  match month {
+    1 | 3 | 5 | 7 | 8 | 10 | 12 -> 31
+    4 | 6 | 9 | 11 -> 30
+    2 -> match is_leap_year(year) {
+      True -> 29
+      False -> 28
+    }
+    _ -> 0
+  }
+}
+
+/// Read RFC 3339 text: `YYYY-MM-DDTHH:MM:SS`, an optional fraction of a
+/// second (kept to the millisecond), and `Z` or a `+HH:MM`/`-HH:MM` offset.
+/// The result is converted to UTC. `t` and `z` may be lower case, as RFC
+/// 3339 allows.
+///
+/// ```pooka
+/// import pooka/calendar
+///
+/// let assert Ok(moment) = calendar.parse_iso8601("2026-12-06T22:39:41.5+02:00")
+/// assert moment.to_iso8601() == "2026-12-06T20:39:41.500Z"
+/// assert calendar.parse_iso8601("2026-12-06")
+///   == Error(calendar.CalendarError.InvalidFormat)
+/// ```
+parse_iso8601(text: String) -> Result(DateTime, CalendarError) {
+  let chars = string.to_list(text)
+  let year = _number(chars, 0, 4)?
+  _expect(chars, 4, "-")?
+  let month = _number(chars, 5, 2)?
+  _expect(chars, 7, "-")?
+  let day = _number(chars, 8, 2)?
+  _expect_any(chars, 10, ["T", "t"])?
+  let hour = _number(chars, 11, 2)?
+  _expect(chars, 13, ":")?
+  let minute = _number(chars, 14, 2)?
+  _expect(chars, 16, ":")?
+  let second = _number(chars, 17, 2)?
+  let #(millisecond, offset_at) = _fraction(chars, 19)
+  let offset = _offset(chars, offset_at)?
+  let local = date_time(year, month, day, hour, minute, second, millisecond)?
+  Ok(from_timestamp(local.to_timestamp().subtract(time.seconds(offset))))
+}
+
+/// Read an HTTP date in IMF-fixdate form, the only form HTTP senders may
+/// use: `Sun, 06 Nov 1994 08:49:37 GMT`. The weekday must match the date.
+///
+/// ```pooka
+/// import pooka/calendar
+///
+/// let assert Ok(moment) = calendar.parse_http_date("Sun, 06 Nov 1994 08:49:37 GMT")
+/// assert moment.to_iso8601() == "1994-11-06T08:49:37Z"
+/// assert calendar.parse_http_date("Mon, 06 Nov 1994 08:49:37 GMT")
+///   == Error(calendar.CalendarError.InvalidDate)
+/// ```
+parse_http_date(text: String) -> Result(DateTime, CalendarError) {
+  let chars = string.to_list(text)
+  let _ = match list.length(chars) == 29 {
+    True -> Ok(Nil)
+    False -> Error(CalendarError.InvalidFormat)
+  }?
+  let named = _lookup(string.slice(text, 0, 3), _weekday_names())?
+  _expect(chars, 3, ",")?
+  _expect(chars, 4, " ")?
+  let day = _number(chars, 5, 2)?
+  _expect(chars, 7, " ")?
+  let month = _lookup(string.slice(text, 8, 3), _month_names())? + 1
+  _expect(chars, 11, " ")?
+  let year = _number(chars, 12, 4)?
+  _expect(chars, 16, " ")?
+  let hour = _number(chars, 17, 2)?
+  _expect(chars, 19, ":")?
+  let minute = _number(chars, 20, 2)?
+  _expect(chars, 22, ":")?
+  let second = _number(chars, 23, 2)?
+  let _ = match string.slice(text, 25, 4) == " GMT" {
+    True -> Ok(Nil)
+    False -> Error(CalendarError.InvalidFormat)
+  }?
+  let moment = date_time(year, month, day, hour, minute, second, 0)?
+  match _weekday_name(moment.weekday()) == _name_at(_weekday_names(), named) {
+    True -> Ok(moment)
+    False -> Error(CalendarError.InvalidDate)
+  }
+}
+
+// --- calendar arithmetic -----------------------------------------------------
+//
+// Days since 1970-01-01 and back, after Howard Hinnant's "chrono-compatible
+// low-level date algorithms". Years are shifted to start in March, so the
+// leap day falls at the end of each 400-year era.
+
+_days_from_civil(year: Int, month: Int, day: Int) -> Int {
+  let shifted = match month <= 2 {
+    True -> year - 1
+    False -> year
+  }
+  let era = _floor_div(shifted, 400)
+  let year_of_era = shifted - era * 400
+  let month_from_march = match month > 2 {
+    True -> month - 3
+    False -> month + 9
+  }
+  let day_of_year = _div(153 * month_from_march + 2, 5) + day - 1
+  let leap_days = _div(year_of_era, 4) - _div(year_of_era, 100)
+  let day_of_era = year_of_era * 365 + leap_days + day_of_year
+  era * 146097 + day_of_era - 719468
+}
+
+_civil_from_days(days: Int) -> #(Int, Int, Int) {
+  let shifted = days + 719468
+  let era = _floor_div(shifted, 146097)
+  let day_of_era = shifted - era * 146097
+  let corrections = _div(day_of_era, 1460) - _div(day_of_era, 36524) + _div(
+    day_of_era,
+    146096,
+  )
+  let year_of_era = _div(day_of_era - corrections, 365)
+  let start_of_year = 365 * year_of_era + _div(year_of_era, 4) - _div(
+    year_of_era,
+    100,
+  )
+  let day_of_year = day_of_era - start_of_year
+  let month_from_march = _div(5 * day_of_year + 2, 153)
+  let day = day_of_year - _div(153 * month_from_march + 2, 5) + 1
+  let month = match month_from_march < 10 {
+    True -> month_from_march + 3
+    False -> month_from_march - 9
+  }
+  let year = year_of_era + era * 400
+  match month <= 2 {
+    True -> #(year + 1, month, day)
+    False -> #(year, month, day)
+  }
+}
+
+// Truncating division, for operands known to be non-negative.
+_div(dividend: Int, divisor: Int) -> Int {
+  let assert Ok(quotient) = int.divide(dividend, divisor)
+  quotient
+}
+
+// Division rounding toward negative infinity, for a positive divisor.
+_floor_div(dividend: Int, divisor: Int) -> Int {
+  let quotient = _div(dividend, divisor)
+  match dividend % divisor < 0 {
+    True -> quotient - 1
+    False -> quotient
+  }
+}
+
+_floor_mod(dividend: Int, divisor: Int) -> Int {
+  dividend - _floor_div(dividend, divisor) * divisor
+}
+
+_within(value: Int, most: Int) -> Bool {
+  value >= 0 && value <= most
+}
+
+// --- formatting ----------------------------------------------------------------
+
+_pad(value: Int, width: Int) -> String {
+  string.pad_start(int.to_string(value), width, "0")
+}
+
+// Four digits for years 0 to 9999; more digits, or a minus sign, outside.
+_year(year: Int) -> String {
+  match year < 0 {
+    True -> "-" + _pad(0 - year, 4)
+    False -> _pad(year, 4)
+  }
+}
+
+_weekday_names() -> List(String) {
+  ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+}
+
+_month_names() -> List(String) {
+  [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec"
+  ]
+}
+
+_weekday_name(weekday: Weekday) -> String {
+  match weekday {
+    Weekday.Monday -> "Mon"
+    Weekday.Tuesday -> "Tue"
+    Weekday.Wednesday -> "Wed"
+    Weekday.Thursday -> "Thu"
+    Weekday.Friday -> "Fri"
+    Weekday.Saturday -> "Sat"
+    Weekday.Sunday -> "Sun"
+  }
+}
+
+_month_name(month: Int) -> String {
+  _name_at(_month_names(), month - 1)
+}
+
+_name_at(names: List(String), index: Int) -> String {
+  match list.drop(names, index) {
+    [name, ..] -> name
+    [] -> ""
+  }
+}
+
+// --- parsing -------------------------------------------------------------------
+
+_lookup(name: String, names: List(String)) -> Result(Int, CalendarError) {
+  _find(names, name, 0)
+}
+
+_find(names: List(String), name: String, index: Int) -> Result(
+  Int,
+  CalendarError,
+) {
+  match names {
+    [first, ..rest] -> match first == name {
+      True -> Ok(index)
+      False -> _find(rest, name, index + 1)
+    }
+    [] -> Error(CalendarError.InvalidFormat)
+  }
+}
+
+_char(chars: List(Int), index: Int) -> Option(Int) {
+  match list.drop(chars, index) {
+    [found, ..] -> Some(found)
+    [] -> None
+  }
+}
+
+_expect(chars: List(Int), index: Int, wanted: String) -> Result(
+  Nil,
+  CalendarError,
+) {
+  _expect_any(chars, index, [wanted])
+}
+
+_expect_any(chars: List(Int), index: Int, wanted: List(String)) -> Result(
+  Nil,
+  CalendarError,
+) {
+  let allowed = list.flat_map(wanted, string.to_list)
+  match _char(chars, index) {
+    Some(found) -> match list.contains(allowed, found) {
+      True -> Ok(Nil)
+      False -> Error(CalendarError.InvalidFormat)
+    }
+    None -> Error(CalendarError.InvalidFormat)
+  }
+}
+
+// Exactly `count` ASCII digits starting at `index`.
+_number(chars: List(Int), index: Int, count: Int) -> Result(Int, CalendarError) {
+  let digits = list.take(list.drop(chars, index), count)
+  match list.length(digits) == count && list.all(digits, _is_digit) {
+    True -> Ok(list.fold(digits, 0, fn(total, char) { total * 10 + char - 48 }))
+    False -> Error(CalendarError.InvalidFormat)
+  }
+}
+
+_is_digit(char: Int) -> Bool {
+  char >= 48 && char <= 57
+}
+
+// An optional `.` and one or more digits; the first three give milliseconds.
+// Returns the milliseconds and where the offset starts.
+_fraction(chars: List(Int), index: Int) -> #(Int, Int) {
+  match _char(chars, index) {
+    Some(46) -> {
+      let digits = list.take_while(list.drop(chars, index + 1), _is_digit)
+      let first = list.take(list.concat(digits, [48, 48, 48]), 3)
+      let millis = list.fold(first, 0, fn(total, char) {
+        total * 10 + char - 48
+      })
+      _fraction_end(digits, millis, index)
+    }
+    _ -> #(0, index)
+  }
+}
+
+_fraction_end(digits: List(Int), millis: Int, index: Int) -> #(Int, Int) {
+  match digits {
+    // A dot with no digits: leave it for the offset check to refuse.
+    [] -> #(0, index)
+    _ -> #(millis, index + 1 + list.length(digits))
+  }
+}
+
+// `Z`, `z`, `+HH:MM` or `-HH:MM`, ending the text. Returns seconds east of UTC.
+_offset(chars: List(Int), index: Int) -> Result(Int, CalendarError) {
+  let rest = list.drop(chars, index)
+  match rest {
+    [90] | [122] -> Ok(0)
+    [sign, _, _, 58, _, _] if sign == 43 || sign == 45 -> {
+      let hours = _number(rest, 1, 2)?
+      let minutes = _number(rest, 4, 2)?
+      let _ = match hours <= 23 && minutes <= 59 {
+        True -> Ok(Nil)
+        False -> Error(CalendarError.InvalidDate)
+      }?
+      let seconds = hours * 3600 + minutes * 60
+      match sign == 43 {
+        True -> Ok(seconds)
+        False -> Ok(0 - seconds)
+      }
+    }
+    _ -> Error(CalendarError.InvalidFormat)
+  }
+}
