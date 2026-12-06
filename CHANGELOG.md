@@ -10,6 +10,9 @@ All notable changes to the Pooka standard library are documented in this file.
 - Add `pooka/crypto`: `random_bytes` from the operating system's secure generator, `hmac` with SHA-256, SHA-384 or SHA-512, constant-time `equal`, and `pbkdf2` key derivation that refuses non-positive iteration counts and lengths.
 - Add `hash.sha1`, `hash.sha384` and `hash.sha512`. SHA-1 is documented as only for protocols that require it.
 - Add `pooka/calendar` for UTC calendar readings in pure Pooka: convert timestamps to and from `DateTime` for any year, check dates with `date_time`, find weekdays, leap years and month lengths, write RFC 3339, compact AWS-style and HTTP dates, and read RFC 3339 (with offsets) and IMF-fixdate HTTP dates.
+- Add `file.info` and `file.link_info`, which report a `FileInfo` with the entry's `FileKind`, size, modification time and permission bits; `link_info` describes a symbolic link instead of following it.
+- Add `file.set_mode`, `file.hard_link` (which never replaces an existing name), and `file.delete_all` (recursive, removing symbolic links without following them).
+- Add `file.open_new`, which creates a file exclusively and returns a `Writer` with `write` and `close` for writing it in pieces from the opening process.
 
 ## 0.4.1 - 2026-11-21
 

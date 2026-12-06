@@ -1,0 +1,261 @@
+//// Look closely at what is on disk, and write new files a piece at a time.
+////
+//// These tests make real links, FIFOs and directory trees under a
+//// process-labelled directory in /tmp and remove them again. Symbolic links
+//// and FIFOs are made with `ln` and `mkfifo`, so they need a POSIX system.
+////
+//// ```pooka
+//// assert file.info("/tmp") != Error(file.FileError("/tmp", "enoent"))
+//// ```
+
+module file_metadata_test
+
+import pooka/bit_array
+import pooka/file.{FileError, FileKind}
+import pooka/int
+import pooka/list
+import pooka/path
+import pooka/process
+import pooka/time
+
+external _Probe from erlang "file_probe" {
+  elsewhere(work: fn() -> a) -> a
+}
+
+// A fresh, empty directory for one test.
+_room(label: String) -> String {
+  let root = "/tmp/pooka-stdlib-meta-" + int.to_string(process.pid()) + "-" + label
+  let _ = file.delete_all(root)
+  let assert Ok(Nil) = file.create_directories(root)
+  root
+}
+
+_symlink(target: String, name: String) -> Nil {
+  let assert Ok(output) = process.run("ln", ["-s", target, name])
+  assert output.status == 0
+}
+
+test "info reports kind, size, modification time and permission bits" {
+  let root = _room("info")
+  let name = path.join([root, "four.txt"])
+  let before = time.now().milliseconds - 2000
+  assert file.write(name, "four") == Ok(Nil)
+  let assert Ok(found) = file.info(name)
+  assert found.kind == FileKind.Regular
+  assert found.size == 4
+  assert found.modified.milliseconds >= before
+  assert found.modified.milliseconds <= time.now().milliseconds + 2000
+  assert found.modified.milliseconds % 1000 == 0
+  assert found.mode > 0 && found.mode <= 0o7777
+  let assert Ok(directory) = file.info(root)
+  assert directory.kind == FileKind.Directory
+  let assert Ok(empty) = file.open_new(path.join([root, "empty"]))
+  let assert Ok(Nil) = empty.close()
+  let assert Ok(nothing) = file.info(path.join([root, "empty"]))
+  assert nothing.size == 0
+  assert file.delete_all(root) == Ok(Nil)
+}
+
+test "info follows symbolic links and link_info does not" {
+  let root = _room("links")
+  let target = path.join([root, "target.txt"])
+  let link = path.join([root, "link"])
+  assert file.write(target, "eleven char") == Ok(Nil)
+  _symlink(target, link)
+  let assert Ok(followed) = file.info(link)
+  assert followed.kind == FileKind.Regular
+  assert followed.size == 11
+  let assert Ok(itself) = file.link_info(link)
+  assert itself.kind == FileKind.Symlink
+  // The target itself looks the same either way.
+  assert file.link_info(target) == file.info(target)
+  // A link to a directory.
+  let directory_link = path.join([root, "dir-link"])
+  _symlink(root, directory_link)
+  let assert Ok(as_directory) = file.info(directory_link)
+  assert as_directory.kind == FileKind.Directory
+  let assert Ok(as_link) = file.link_info(directory_link)
+  assert as_link.kind == FileKind.Symlink
+  assert file.delete_all(root) == Ok(Nil)
+}
+
+test "a dangling link exists only to link_info" {
+  let root = _room("dangling")
+  let link = path.join([root, "nowhere"])
+  _symlink(path.join([root, "missing"]), link)
+  assert file.info(link) == Error(FileError(link, "enoent"))
+  let assert Ok(found) = file.link_info(link)
+  assert found.kind == FileKind.Symlink
+  assert file.delete_all(root) == Ok(Nil)
+}
+
+test "a FIFO is reported as another kind of entry" {
+  let root = _room("fifo")
+  let pipe = path.join([root, "pipe"])
+  let assert Ok(output) = process.run("mkfifo", [pipe])
+  assert output.status == 0
+  let assert Ok(found) = file.info(pipe)
+  assert found.kind == FileKind.Other
+  assert file.delete_all(root) == Ok(Nil)
+}
+
+test "missing entries are errors naming the path" {
+  let missing = "/tmp/pooka-stdlib-meta-missing-" + int.to_string(process.pid())
+  assert file.info(missing) == Error(FileError(missing, "enoent"))
+  assert file.link_info(missing) == Error(FileError(missing, "enoent"))
+  assert file.set_mode(missing, 0o600) == Error(FileError(missing, "enoent"))
+  assert file.delete_all(missing) == Error(FileError(missing, "enoent"))
+  let below = missing + "/child"
+  let assert Error(FileError(_, _)) = file.info(below)
+}
+
+test "set_mode changes exactly the permission bits" {
+  let root = _room("mode")
+  let name = path.join([root, "secret"])
+  assert file.write(name, "x") == Ok(Nil)
+  loop mode in [0o600, 0o644, 0o640, 0o400, 0o755, 0o700, 0o000] {
+    assert file.set_mode(name, mode) == Ok(Nil)
+    let assert Ok(found) = file.info(name)
+    assert found.mode == mode
+  }
+  // Special bits (setuid, setgid, sticky) are left out: some systems drop them.
+  loop mode in [0o700, 0o750, 0o755] {
+    assert file.set_mode(root, mode) == Ok(Nil)
+    let assert Ok(directory) = file.info(root)
+    assert directory.mode == mode
+  }
+  assert file.set_mode(name, 0o600) == Ok(Nil)
+  assert file.delete_all(root) == Ok(Nil)
+}
+
+test "a hard link shares contents and never replaces a name" {
+  let root = _room("hard")
+  let first = path.join([root, "first"])
+  let second = path.join([root, "second"])
+  let taken = path.join([root, "taken"])
+  assert file.write(first, "shared") == Ok(Nil)
+  assert file.write(taken, "keep me") == Ok(Nil)
+  assert file.hard_link(first, second) == Ok(Nil)
+  assert file.read(second) == Ok("shared")
+  // One file, two names: a change through one is seen through the other.
+  assert file.append(first, "!") == Ok(Nil)
+  assert file.read(second) == Ok("shared!")
+  assert file.hard_link(first, taken) == Error(FileError(taken, "eexist"))
+  assert file.read(taken) == Ok("keep me")
+  assert file.hard_link(first, second) == Error(FileError(second, "eexist"))
+  // Removing one name leaves the other.
+  assert file.delete(first) == Ok(Nil)
+  assert file.read(second) == Ok("shared!")
+  let gone = path.join([root, "gone"])
+  assert file.hard_link(first, gone) == Error(FileError(gone, "enoent"))
+  let nested = path.join([root, "no-such-dir", "name"])
+  let assert Error(FileError(_, _)) = file.hard_link(second, nested)
+  assert file.delete_all(root) == Ok(Nil)
+}
+
+test "delete_all removes a whole tree but not what its links point to" {
+  let root = _room("tree")
+  let outside = _room("tree-outside")
+  let keep = path.join([outside, "keep.txt"])
+  assert file.write(keep, "safe") == Ok(Nil)
+  let tree = path.join([root, "tree"])
+  assert file.create_directories(path.join([tree, "a", "b", "c"])) == Ok(Nil)
+  loop name in ["a/one", "a/b/two", "a/b/c/three", "top"] {
+    assert file.write(path.join([tree, name]), name) == Ok(Nil)
+  }
+  _symlink(outside, path.join([tree, "a", "outside-link"]))
+  _symlink(keep, path.join([tree, "keep-link"]))
+  assert file.delete_all(tree) == Ok(Nil)
+  assert file.exists(tree) == Ok(False)
+  assert file.read(keep) == Ok("safe")
+  // A plain file and a lone link are deleted too.
+  let plain = path.join([root, "plain"])
+  assert file.write(plain, "x") == Ok(Nil)
+  assert file.delete_all(plain) == Ok(Nil)
+  assert file.exists(plain) == Ok(False)
+  let lone = path.join([root, "lone"])
+  _symlink(outside, lone)
+  assert file.delete_all(lone) == Ok(Nil)
+  assert file.read(keep) == Ok("safe")
+  assert file.delete_all(root) == Ok(Nil)
+  assert file.delete_all(outside) == Ok(Nil)
+}
+
+test "a writer writes in pieces and keeps bytes exactly" {
+  let root = _room("writer")
+  let name = path.join([root, "pieces.bin"])
+  let assert Ok(writer) = file.open_new(name)
+  assert writer.path == name
+  assert writer.write(<<"oak":utf8>>) == Ok(Nil)
+  assert writer.write(<<>>) == Ok(Nil)
+  assert writer.write(<<0, 255, 254>>) == Ok(Nil)
+  assert writer.write(<<", ash":utf8>>) == Ok(Nil)
+  assert writer.close() == Ok(Nil)
+  assert file.read_bytes(name) == Ok(<<"oak":utf8, 0, 255, 254, ", ash":utf8>>)
+  // Closing again is harmless; writing after closing is an error.
+  assert writer.close() == Ok(Nil)
+  let assert Error(FileError(_, _)) = writer.write(<<"late":utf8>>)
+  assert file.delete_all(root) == Ok(Nil)
+}
+
+test "a writer handles a large file in many chunks" {
+  let root = _room("large")
+  let name = path.join([root, "large.bin"])
+  let chunk = bit_array.concat(list.map(list.range(0, 4096), fn(index) {
+    <<{
+      index % 256
+    }>>
+  }))
+  let assert Ok(writer) = file.open_new(name)
+  loop _ in list.range(0, 512) {
+    assert writer.write(chunk) == Ok(Nil)
+  }
+  assert writer.close() == Ok(Nil)
+  let assert Ok(found) = file.info(name)
+  assert found.size == 4096 * 512
+  let assert Ok(bytes) = file.read_bytes(name)
+  assert bit_array.slice(bytes, 4096 * 300, 4096) == Ok(chunk)
+  assert file.delete_all(root) == Ok(Nil)
+}
+
+test "open_new never opens an existing entry" {
+  let root = _room("exclusive")
+  let existing = path.join([root, "existing"])
+  assert file.write(existing, "untouched") == Ok(Nil)
+  assert _error(file.open_new(existing)) == Error(FileError(existing, "eexist"))
+  assert file.read(existing) == Ok("untouched")
+  assert _error(file.open_new(root)) == Error(FileError(root, "eexist"))
+  // A link, even one pointing nowhere, is not followed into a new file.
+  let dangling = path.join([root, "dangling"])
+  let target = path.join([root, "would-be-created"])
+  _symlink(target, dangling)
+  assert _error(file.open_new(dangling)) == Error(FileError(dangling, "eexist"))
+  assert file.exists(target) == Ok(False)
+  let nested = path.join([root, "missing", "file"])
+  assert _error(file.open_new(nested)) == Error(FileError(nested, "enoent"))
+  assert file.delete_all(root) == Ok(Nil)
+}
+
+_error(opened: Result(file.Writer, FileError)) -> Result(Nil, FileError) {
+  match opened {
+    Ok(writer) -> {
+      let _ = writer.close()
+      Ok(Nil)
+    }
+    Error(problem) -> Error(problem)
+  }
+}
+
+test "only the opening process may write" {
+  let root = _room("owner")
+  let name = path.join([root, "owned"])
+  let assert Ok(writer) = file.open_new(name)
+  let assert Error(FileError(path, _)) = _Probe.elsewhere(fn() {
+    writer.write(<<"intruder":utf8>>)
+  })
+  assert path == name
+  assert writer.write(<<"owner":utf8>>) == Ok(Nil)
+  assert writer.close() == Ok(Nil)
+  assert file.read(name) == Ok("owner")
+  assert file.delete_all(root) == Ok(Nil)
+}
