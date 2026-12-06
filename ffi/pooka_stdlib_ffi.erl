@@ -111,6 +111,10 @@
     bits_to_string/1,
     io_is_terminal/1,
     hash_sha256/1,
+    encoding_hex_encode/1,
+    encoding_hex_decode/1,
+    encoding_base64_encode/3,
+    encoding_base64_decode/2,
     env_os/0,
     env_architecture/0
 ]).
@@ -1017,6 +1021,42 @@ io_is_terminal(Error) ->
 
 %% Return the raw thirty-two-byte SHA-256 digest through OTP crypto.
 hash_sha256(Data) -> crypto:hash(sha256, Data).
+
+%% Hexadecimal and Base64 come from OTP. A partial final byte is filled with
+%% zero bits first, since both encoders take whole bytes only.
+%%
+%% ```erlang
+%% encoding_hex_encode(<<15, 255>>). % <<"0fff">>
+%% encoding_hex_decode(<<"abc">>).   % {error, nil}
+%% ```
+encoding_hex_encode(Bits) -> binary:encode_hex(whole_bytes(Bits), lowercase).
+
+encoding_hex_decode(Text) ->
+    try
+        {ok, binary:decode_hex(Text)}
+    catch
+        error:_ -> {error, nil}
+    end.
+
+encoding_base64_encode(Bits, Url, Padding) ->
+    base64:encode(whole_bytes(Bits), #{mode => base64_mode(Url), padding => Padding}).
+
+%% Lenient on purpose: the Pooka side re-encodes the result and keeps it only
+%% when the text was canonical.
+encoding_base64_decode(Text, Url) ->
+    try
+        {ok, base64:decode(Text, #{mode => base64_mode(Url), padding => false})}
+    catch
+        error:_ -> {error, nil}
+    end.
+
+base64_mode(true) -> urlsafe;
+base64_mode(false) -> standard.
+
+whole_bytes(Bits) when is_binary(Bits) -> Bits;
+whole_bytes(Bits) ->
+    Spare = 8 - (bit_size(Bits) rem 8),
+    <<Bits/bitstring, 0:Spare>>.
 
 %% Return the operating-system name from os:type as UTF-8 bytes.
 env_os() ->

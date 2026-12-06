@@ -1,0 +1,144 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//// Write bytes as text, and read them back: hexadecimal, Base64 and the
+//// URL-safe Base64 alphabet.
+////
+//// Encoding never fails. Decoding is strict: it accepts only the exact text
+//// its encoder would write, so one value has one spelling. That matters for
+//// tokens and signatures, where a lenient decoder lets two different strings
+//// stand for the same bytes. Hexadecimal is the one exception and accepts
+//// upper-case digits too.
+////
+//// A bit array whose size is not a whole number of bytes is encoded as if its
+//// last byte were filled with zero bits.
+////
+//// ```pooka
+//// import pooka/bit_array
+//// import pooka/encoding
+////
+//// let bytes = bit_array.from_string("hi!")
+//// assert encoding.to_hex(bytes) == "686921"
+//// assert encoding.to_base64(bytes) == "aGkh"
+//// assert encoding.from_base64("aGkh") == Ok(bytes)
+//// ```
+
+module encoding
+
+/// Why text could not be decoded.
+enum EncodingError {
+  /// Not an even number of hexadecimal digits.
+  InvalidHex,
+  /// Not canonical Base64 in the expected alphabet and padding.
+  InvalidBase64
+}
+
+external _Codec from erlang "pooka_stdlib_ffi" {
+  encoding_hex_encode(bytes: BitArray) -> String
+
+  encoding_hex_decode(text: String) -> Result(BitArray, Nil)
+
+  encoding_base64_encode(bytes: BitArray, url: Bool, padding: Bool) -> String
+
+  encoding_base64_decode(text: String, url: Bool) -> Result(BitArray, Nil)
+}
+
+/// Two lower-case hexadecimal digits per byte.
+///
+/// ```pooka
+/// import pooka/encoding
+///
+/// assert encoding.to_hex(<<0, 15, 255>>) == "000fff"
+/// assert encoding.to_hex(<<>>) == ""
+/// ```
+to_hex(bytes: BitArray) -> String {
+  _Codec.encoding_hex_encode(bytes)
+}
+
+/// Read hexadecimal digits, in either case, two per byte.
+///
+/// ```pooka
+/// import pooka/encoding
+///
+/// assert encoding.from_hex("000fFF") == Ok(<<0, 15, 255>>)
+/// assert encoding.from_hex("abc") == Error(encoding.EncodingError.InvalidHex)
+/// assert encoding.from_hex("zz") == Error(encoding.EncodingError.InvalidHex)
+/// ```
+from_hex(text: String) -> Result(BitArray, EncodingError) {
+  match _Codec.encoding_hex_decode(text) {
+    Ok(bytes) -> Ok(bytes)
+    Error(Nil) -> Error(EncodingError.InvalidHex)
+  }
+}
+
+/// Standard Base64 (RFC 4648, section 4), padded with `=` to a multiple of
+/// four characters.
+///
+/// ```pooka
+/// import pooka/encoding
+///
+/// assert encoding.to_base64(<<"hi":utf8>>) == "aGk="
+/// assert encoding.to_base64(<<251, 255>>) == "+/8="
+/// ```
+to_base64(bytes: BitArray) -> String {
+  _Codec.encoding_base64_encode(bytes, False, True)
+}
+
+/// Read standard, padded Base64. Missing padding, white space, characters
+/// from the URL-safe alphabet and non-zero spare bits are all refused.
+///
+/// ```pooka
+/// import pooka/encoding
+///
+/// assert encoding.from_base64("aGk=") == Ok(<<"hi":utf8>>)
+/// assert encoding.from_base64("aGk") == Error(encoding.EncodingError.InvalidBase64)
+/// // The same bytes with different spare bits: not canonical.
+/// assert encoding.from_base64("aGl=") == Error(encoding.EncodingError.InvalidBase64)
+/// ```
+from_base64(text: String) -> Result(BitArray, EncodingError) {
+  _strict(text, False, fn(bytes) { to_base64(bytes) == text })
+}
+
+/// URL-safe Base64 (RFC 4648, section 5) without padding: `-` and `_`
+/// replace `+` and `/`, so the text can go in a URL, a cookie or a file
+/// name unchanged.
+///
+/// ```pooka
+/// import pooka/encoding
+///
+/// assert encoding.to_base64_url(<<251, 255>>) == "-_8"
+/// assert encoding.to_base64_url(<<"hi":utf8>>) == "aGk"
+/// ```
+to_base64_url(bytes: BitArray) -> String {
+  _Codec.encoding_base64_encode(bytes, True, False)
+}
+
+/// Read URL-safe Base64, with or without its `=` padding.
+///
+/// ```pooka
+/// import pooka/encoding
+///
+/// assert encoding.from_base64_url("-_8") == Ok(<<251, 255>>)
+/// assert encoding.from_base64_url("-_8=") == Ok(<<251, 255>>)
+/// assert encoding.from_base64_url("+/8=") == Error(encoding.EncodingError.InvalidBase64)
+/// ```
+from_base64_url(text: String) -> Result(BitArray, EncodingError) {
+  _strict(text, True, fn(bytes) {
+    let plain = to_base64_url(bytes)
+    plain == text || _Codec.encoding_base64_encode(bytes, True, True) == text
+  })
+}
+
+// Decode leniently, then keep the result only if encoding it gives back the
+// same text: that refuses every spelling but the canonical one.
+_strict(text: String, url: Bool, canonical: fn(BitArray) -> Bool) -> Result(
+  BitArray,
+  EncodingError,
+) {
+  match _Codec.encoding_base64_decode(text, url) {
+    Ok(bytes) -> match canonical(bytes) {
+      True -> Ok(bytes)
+      False -> Error(EncodingError.InvalidBase64)
+    }
+    Error(Nil) -> Error(EncodingError.InvalidBase64)
+  }
+}
