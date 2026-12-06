@@ -2,6 +2,12 @@
 
 All notable changes to the Pooka standard library are documented in this file.
 
+## Unreleased
+
+### Added
+
+- Add `pooka/encoding` for hexadecimal, standard Base64 and URL-safe Base64. Decoding is strict: Base64 accepts only the canonical spelling of each value, with no white space and no non-zero spare bits, so one value has one spelling.
+
 ## 0.4.1 - 2026-11-21
 
 ### Changed

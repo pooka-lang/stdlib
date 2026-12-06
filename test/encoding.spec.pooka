@@ -1,0 +1,153 @@
+//// Bytes go out as text and come back unchanged, and only one spelling of
+//// each value is accepted on the way in.
+////
+//// The fixed cases are the RFC 4648 test vectors. The round trips walk
+//// every byte value and every length up to a few blocks, so each padding
+//// case and each alphabet character is exercised.
+////
+//// ```pooka
+//// assert encoding.from_base64(encoding.to_base64(<<1, 2, 3>>)) == Ok(<<1, 2, 3>>)
+//// ```
+
+module encoding_test
+
+import pooka/bit_array
+import pooka/encoding.{EncodingError}
+import pooka/list
+import pooka/string
+
+_bytes(values: List(Int)) -> BitArray {
+  bit_array.concat(list.map(values, fn(value) { <<value>> }))
+}
+
+// A deterministic run of bytes that covers all 256 values in a scrambled order.
+_sample(length: Int) -> BitArray {
+  _bytes(list.map(list.range(0, length), fn(index) { index * 151 % 256 }))
+}
+
+// RFC 4648, section 10.
+test "Base64 and hexadecimal match the RFC 4648 test vectors" {
+  let vectors = [
+    #("", "", ""),
+    #("f", "Zg==", "66"),
+    #("fo", "Zm8=", "666f"),
+    #("foo", "Zm9v", "666f6f"),
+    #("foob", "Zm9vYg==", "666f6f62"),
+    #("fooba", "Zm9vYmE=", "666f6f6261"),
+    #("foobar", "Zm9vYmFy", "666f6f626172"),
+  ]
+  loop vector in vectors {
+    let bytes = bit_array.from_string(vector.0)
+    assert encoding.to_base64(bytes) == vector.1
+    assert encoding.from_base64(vector.1) == Ok(bytes)
+    assert encoding.to_hex(bytes) == vector.2
+    assert encoding.from_hex(vector.2) == Ok(bytes)
+    assert encoding.from_hex(string.uppercase(vector.2)) == Ok(bytes)
+    let url = string.replace(vector.1, "=", "")
+    assert encoding.to_base64_url(bytes) == url
+    assert encoding.from_base64_url(url) == Ok(bytes)
+    assert encoding.from_base64_url(vector.1) == Ok(bytes)
+  }
+}
+
+test "every byte value and length survives each encoding" {
+  loop length in list.range(0, 70) {
+    let bytes = _sample(length)
+    assert encoding.from_hex(encoding.to_hex(bytes)) == Ok(bytes)
+    assert encoding.from_base64(encoding.to_base64(bytes)) == Ok(bytes)
+    assert encoding.from_base64_url(encoding.to_base64_url(bytes)) == Ok(bytes)
+    assert string.length(encoding.to_hex(bytes)) == length * 2
+    assert string.length(encoding.to_base64(bytes)) % 4 == 0
+  }
+  let all = _bytes(list.range(0, 256))
+  assert encoding.from_base64(encoding.to_base64(all)) == Ok(all)
+  assert encoding.from_base64_url(encoding.to_base64_url(all)) == Ok(all)
+  assert encoding.from_hex(encoding.to_hex(all)) == Ok(all)
+}
+
+test "the two Base64 alphabets differ only in two characters" {
+  let bytes = _bytes([251, 239, 190, 255, 255, 255])
+  assert encoding.to_base64(bytes) == "++++////"
+  assert encoding.to_base64_url(bytes) == "----____"
+  assert encoding.from_base64("++++////") == Ok(bytes)
+  assert encoding.from_base64_url("----____") == Ok(bytes)
+  assert encoding.from_base64("----____") == Error(EncodingError.InvalidBase64)
+  assert encoding.from_base64_url("++++////") == Error(
+    EncodingError.InvalidBase64
+  )
+}
+
+test "hexadecimal is lower case out and either case in" {
+  assert encoding.to_hex(_bytes([171, 205, 239])) == "abcdef"
+  assert encoding.from_hex("ABCDEF") == Ok(_bytes([171, 205, 239]))
+  assert encoding.from_hex("aBcDeF") == Ok(_bytes([171, 205, 239]))
+  assert encoding.from_hex("") == Ok(<<>>)
+}
+
+test "malformed hexadecimal is refused" {
+  loop text in ["a", "abc", "0g", "zz", " 00", "00 ", "0x00", "é0", "00\n"] {
+    assert encoding.from_hex(text) == Error(EncodingError.InvalidHex)
+  }
+}
+
+test "standard Base64 accepts only its canonical spelling" {
+  assert encoding.from_base64("aGk=") == Ok(<<"hi":utf8>>)
+  let refused = [
+    // missing, extra or misplaced padding
+    "aGk",
+    "aGk==",
+    "aG=k",
+    "=aGk",
+    "Zg=",
+    "Zg",
+    "Zg===",
+    // white space anywhere
+    " aGk=",
+    "aGk= ",
+    "aG k=",
+    "aGk=\n",
+    "aG\r\nk=",
+    // a lone character cannot hold a byte
+    "a",
+    "aGkha",
+    // non-zero spare bits: the same bytes spelled differently
+    "aGl=",
+    "Zh==",
+    "Zm9=",
+    // characters outside the alphabet
+    "aGk!",
+    "aGk*",
+    "aGk_",
+    "aGk-",
+    "é===",
+  ]
+  loop text in refused {
+    assert encoding.from_base64(text) == Error(EncodingError.InvalidBase64)
+  }
+}
+
+test "URL-safe Base64 takes either padding but nothing else" {
+  assert encoding.from_base64_url("Zg") == Ok(<<"f":utf8>>)
+  assert encoding.from_base64_url("Zg==") == Ok(<<"f":utf8>>)
+  assert encoding.from_base64_url("") == Ok(<<>>)
+  loop text in ["Zg=", "Zg===", "Zh", "Zh==", " Zg", "Zg\n", "Z", "Zg+", "Zg/"] {
+    assert encoding.from_base64_url(text) == Error(EncodingError.InvalidBase64)
+  }
+}
+
+test "a partial final byte is filled with zero bits" {
+  assert encoding.to_hex(<<15:size(4)>>) == "f0"
+  assert encoding.to_hex(<<1, 1:size(1)>>) == "0180"
+  assert encoding.to_base64(<<255:size(6)>>) == "/A=="
+  assert encoding.to_base64_url(<<255:size(6)>>) == "_A"
+}
+
+test "large inputs round trip" {
+  let bytes = bit_array.concat(list.map(list.range(0, 1024), fn(_) {
+    _sample(256)
+  }))
+  assert bit_array.byte_size(bytes) == 262144
+  assert encoding.from_base64(encoding.to_base64(bytes)) == Ok(bytes)
+  assert encoding.from_base64_url(encoding.to_base64_url(bytes)) == Ok(bytes)
+  assert encoding.from_hex(encoding.to_hex(bytes)) == Ok(bytes)
+}
