@@ -1,0 +1,569 @@
+//// Calendar readings, checked against Python's datetime and the RFCs.
+////
+//// The fixed cases were computed independently with Python's `datetime`:
+//// edges such as the epoch, leap days, century years and the ends of year
+//// 1 and year 9999, plus sixty seeded random moments. The round-trip tests
+//// walk every day from 1600 to 2400, so every leap rule is exercised.
+////
+//// ```pooka
+//// assert calendar.from_timestamp(time.Timestamp(0)).to_iso8601() == "1970-01-01T00:00:00Z"
+//// ```
+
+module calendar_test
+
+import pooka/calendar.{CalendarError, DateTime, Weekday}
+import pooka/list
+import pooka/time
+
+_moment(milliseconds: Int) -> DateTime {
+  calendar.from_timestamp(time.Timestamp(milliseconds))
+}
+
+test "readings match Python's datetime across the calendar" {
+  let cases = [
+    #(0, "1970-01-01T00:00:00Z", "Thu, 01 Jan 1970 00:00:00 GMT"),
+    #(-1, "1969-12-31T23:59:59.999Z", "Wed, 31 Dec 1969 23:59:59 GMT"),
+    #(1, "1970-01-01T00:00:00.001Z", "Thu, 01 Jan 1970 00:00:00 GMT"),
+    #(951782400000, "2000-02-29T00:00:00Z", "Tue, 29 Feb 2000 00:00:00 GMT"),
+    #(951868800000, "2000-03-01T00:00:00Z", "Wed, 01 Mar 2000 00:00:00 GMT"),
+    #(4107542400000, "2100-03-01T00:00:00Z", "Mon, 01 Mar 2100 00:00:00 GMT"),
+    #(1796589581000, "2026-12-06T20:39:41Z", "Sun, 06 Dec 2026 20:39:41 GMT"),
+    #(
+      253402300799999,
+      "9999-12-31T23:59:59.999Z",
+      "Fri, 31 Dec 9999 23:59:59 GMT"
+    ),
+    #(-62135596800000, "0001-01-01T00:00:00Z", "Mon, 01 Jan 0001 00:00:00 GMT"),
+    #(68169600000, "1972-02-29T00:00:00Z", "Tue, 29 Feb 1972 00:00:00 GMT"),
+    #(-2208988800000, "1900-01-01T00:00:00Z", "Mon, 01 Jan 1900 00:00:00 GMT"),
+    #(946684799999, "1999-12-31T23:59:59.999Z", "Fri, 31 Dec 1999 23:59:59 GMT"),
+    #(946684800000, "2000-01-01T00:00:00Z", "Sat, 01 Jan 2000 00:00:00 GMT"),
+    #(
+      160129608660279,
+      "7044-04-21T22:51:00.279Z",
+      "Sun, 21 Apr 7044 22:51:00 GMT"
+    ),
+    #(
+      -34954248008624,
+      "0862-05-05T22:39:51.376Z",
+      "Fri, 05 May 0862 22:39:51 GMT"
+    ),
+    #(
+      -9146283673557,
+      "1680-03-01T05:38:46.443Z",
+      "Fri, 01 Mar 1680 05:38:46 GMT"
+    ),
+    #(
+      58726962329333,
+      "3830-12-26T05:05:29.333Z",
+      "Sun, 26 Dec 3830 05:05:29 GMT"
+    ),
+    #(
+      -13752629167912,
+      "1534-03-14T01:13:52.088Z",
+      "Wed, 14 Mar 1534 01:13:52 GMT"
+    ),
+    #(
+      173273423187802,
+      "7460-10-25T10:26:27.802Z",
+      "Thu, 25 Oct 7460 10:26:27 GMT"
+    ),
+    #(
+      73345151611791,
+      "4294-03-20T05:13:31.791Z",
+      "Tue, 20 Mar 4294 05:13:31 GMT"
+    ),
+    #(
+      248073100730329,
+      "9831-02-15T10:38:50.329Z",
+      "Tue, 15 Feb 9831 10:38:50 GMT"
+    ),
+    #(
+      -28860661861850,
+      "1055-06-11T13:28:58.150Z",
+      "Mon, 11 Jun 1055 13:28:58 GMT"
+    ),
+    #(
+      -27307931585111,
+      "1104-08-24T23:26:54.889Z",
+      "Wed, 24 Aug 1104 23:26:54 GMT"
+    ),
+    #(
+      -34220900613612,
+      "0885-07-31T18:16:26.388Z",
+      "Tue, 31 Jul 0885 18:16:26 GMT"
+    ),
+    #(
+      62323863519948,
+      "3944-12-19T00:18:39.948Z",
+      "Tue, 19 Dec 3944 00:18:39 GMT"
+    ),
+    #(
+      251238302089136,
+      "9931-06-05T17:14:49.136Z",
+      "Fri, 05 Jun 9931 17:14:49 GMT"
+    ),
+    #(
+      12836744445643,
+      "2376-10-12T10:20:45.643Z",
+      "Tue, 12 Oct 2376 10:20:45 GMT"
+    ),
+    #(
+      173818265402774,
+      "7478-01-30T11:30:02.774Z",
+      "Wed, 30 Jan 7478 11:30:02 GMT"
+    ),
+    #(
+      242240765103780,
+      "9646-04-21T13:25:03.780Z",
+      "Sat, 21 Apr 9646 13:25:03 GMT"
+    ),
+    #(
+      253262356533816,
+      "9995-07-26T06:35:33.816Z",
+      "Wed, 26 Jul 9995 06:35:33 GMT"
+    ),
+    #(
+      -4122697319029,
+      "1839-05-11T14:18:00.971Z",
+      "Sat, 11 May 1839 14:18:00 GMT"
+    ),
+    #(
+      43626422009159,
+      "3352-06-19T10:33:29.159Z",
+      "Mon, 19 Jun 3352 10:33:29 GMT"
+    ),
+    #(
+      -7287264994813,
+      "1739-01-28T15:43:25.187Z",
+      "Wed, 28 Jan 1739 15:43:25 GMT"
+    ),
+    #(
+      217321629867487,
+      "8856-08-24T15:24:27.487Z",
+      "Thu, 24 Aug 8856 15:24:27 GMT"
+    ),
+    #(
+      237196481255764,
+      "9486-06-16T15:27:35.764Z",
+      "Wed, 16 Jun 9486 15:27:35 GMT"
+    ),
+    #(
+      199974721624815,
+      "8306-12-13T05:47:04.815Z",
+      "Thu, 13 Dec 8306 05:47:04 GMT"
+    ),
+    #(
+      141417734671408,
+      "6451-05-08T08:04:31.408Z",
+      "Mon, 08 May 6451 08:04:31 GMT"
+    ),
+    #(
+      77714120814509,
+      "4432-08-29T23:46:54.509Z",
+      "Sun, 29 Aug 4432 23:46:54 GMT"
+    ),
+    #(
+      39065834462247,
+      "3207-12-12T20:41:02.247Z",
+      "Wed, 12 Dec 3207 20:41:02 GMT"
+    ),
+    #(
+      -16058139261957,
+      "1461-02-19T21:45:38.043Z",
+      "Tue, 19 Feb 1461 21:45:38 GMT"
+    ),
+    #(
+      106891013297839,
+      "5357-03-29T12:08:17.839Z",
+      "Tue, 29 Mar 5357 12:08:17 GMT"
+    ),
+    #(
+      216588561575713,
+      "8833-06-02T01:19:35.713Z",
+      "Thu, 02 Jun 8833 01:19:35 GMT"
+    ),
+    #(
+      131227589552839,
+      "6128-06-08T20:12:32.839Z",
+      "Tue, 08 Jun 6128 20:12:32 GMT"
+    ),
+    #(
+      190536167200032,
+      "8007-11-07T17:06:40.032Z",
+      "Wed, 07 Nov 8007 17:06:40 GMT"
+    ),
+    #(
+      -20925470743240,
+      "1306-11-25T01:14:16.760Z",
+      "Thu, 25 Nov 1306 01:14:16 GMT"
+    ),
+    #(
+      226057215850256,
+      "9133-06-20T23:04:10.256Z",
+      "Tue, 20 Jun 9133 23:04:10 GMT"
+    ),
+    #(
+      30727686930664,
+      "2943-09-21T12:35:30.664Z",
+      "Sat, 21 Sep 2943 12:35:30 GMT"
+    ),
+    #(
+      130423923877119,
+      "6102-12-21T03:44:37.119Z",
+      "Thu, 21 Dec 6102 03:44:37 GMT"
+    ),
+    #(
+      175257935665026,
+      "7523-09-15T07:54:25.026Z",
+      "Sat, 15 Sep 7523 07:54:25 GMT"
+    ),
+    #(
+      -18440024532528,
+      "1385-08-28T18:57:47.472Z",
+      "Sun, 28 Aug 1385 18:57:47 GMT"
+    ),
+    #(
+      252035954774686,
+      "9956-09-13T19:26:14.686Z",
+      "Thu, 13 Sep 9956 19:26:14 GMT"
+    ),
+    #(
+      129335392790988,
+      "6068-06-22T09:59:50.988Z",
+      "Fri, 22 Jun 6068 09:59:50 GMT"
+    ),
+    #(
+      134997798422671,
+      "6247-11-29T12:27:02.671Z",
+      "Mon, 29 Nov 6247 12:27:02 GMT"
+    ),
+    #(
+      217469326968781,
+      "8861-04-30T02:22:48.781Z",
+      "Sat, 30 Apr 8861 02:22:48 GMT"
+    ),
+    #(
+      -23427392141462,
+      "1227-08-13T15:04:18.538Z",
+      "Fri, 13 Aug 1227 15:04:18 GMT"
+    ),
+    #(
+      -9445625345794,
+      "1670-09-05T15:10:54.206Z",
+      "Fri, 05 Sep 1670 15:10:54 GMT"
+    ),
+    #(
+      89828698474198,
+      "4816-07-23T00:14:34.198Z",
+      "Sat, 23 Jul 4816 00:14:34 GMT"
+    ),
+    #(
+      -25543917893350,
+      "1160-07-18T19:15:06.650Z",
+      "Mon, 18 Jul 1160 19:15:06 GMT"
+    ),
+    #(
+      112157188956982,
+      "5524-02-14T14:42:36.982Z",
+      "Thu, 14 Feb 5524 14:42:36 GMT"
+    ),
+    #(
+      188741268066725,
+      "7950-12-22T10:01:06.725Z",
+      "Fri, 22 Dec 7950 10:01:06 GMT"
+    ),
+    #(
+      133210977598238,
+      "6191-04-15T17:19:58.238Z",
+      "Fri, 15 Apr 6191 17:19:58 GMT"
+    ),
+    #(
+      137973207454098,
+      "6342-03-14T02:57:34.098Z",
+      "Sat, 14 Mar 6342 02:57:34 GMT"
+    ),
+    #(
+      215787944879480,
+      "8808-01-18T15:47:59.480Z",
+      "Fri, 18 Jan 8808 15:47:59 GMT"
+    ),
+    #(
+      60700721072896,
+      "3893-07-12T15:24:32.896Z",
+      "Wed, 12 Jul 3893 15:24:32 GMT"
+    ),
+    #(
+      99676300645057,
+      "5128-08-13T21:17:25.057Z",
+      "Mon, 13 Aug 5128 21:17:25 GMT"
+    ),
+    #(
+      161860896085891,
+      "7099-03-03T00:01:25.891Z",
+      "Fri, 03 Mar 7099 00:01:25 GMT"
+    ),
+    #(
+      217376027617968,
+      "8858-05-16T05:53:37.968Z",
+      "Thu, 16 May 8858 05:53:37 GMT"
+    ),
+    #(
+      31516511183335,
+      "2968-09-19T10:26:23.335Z",
+      "Mon, 19 Sep 2968 10:26:23 GMT"
+    ),
+    #(
+      163970590775810,
+      "7166-01-08T18:19:35.810Z",
+      "Sat, 08 Jan 7166 18:19:35 GMT"
+    ),
+    #(
+      94272292077585,
+      "4957-05-15T11:47:57.585Z",
+      "Sun, 15 May 4957 11:47:57 GMT"
+    ),
+    #(
+      14949975365977,
+      "2443-09-30T02:56:05.977Z",
+      "Wed, 30 Sep 2443 02:56:05 GMT"
+    ),
+    #(
+      180228631526105,
+      "7681-03-20T12:45:26.105Z",
+      "Thu, 20 Mar 7681 12:45:26 GMT"
+    ),
+    #(
+      247612565437961,
+      "9816-07-13T04:10:37.961Z",
+      "Sat, 13 Jul 9816 04:10:37 GMT"
+    ),
+  ]
+  loop case in cases {
+    let #(milliseconds, iso, http) = case
+    let moment = _moment(milliseconds)
+    assert moment.to_iso8601() == iso
+    assert moment.to_http_date() == http
+    assert moment.to_timestamp().milliseconds == milliseconds
+    let assert Ok(parsed) = calendar.parse_iso8601(iso)
+    assert parsed == moment
+  }
+}
+
+test "every day from 1600 to 2400 round trips and follows the one before" {
+  let first = -11676096000000
+  let last = 13569465600000
+  let assert Ok(start) = calendar.date_time(1600, 1, 1, 0, 0, 0, 0)
+  assert start.to_timestamp().milliseconds == first
+  let assert Ok(end) = calendar.date_time(2400, 1, 1, 0, 0, 0, 0)
+  assert end.to_timestamp().milliseconds == last
+  let days = (last - first) / 86400000.0
+  assert days == 292194.0
+  let final = list.fold(
+    list.range(0, 292194),
+    start,
+    fn(previous: DateTime, index) {
+      let moment = _moment(first + index * 86400000)
+      assert moment.to_timestamp().milliseconds == first + index * 86400000
+      assert moment.hour == 0 && moment.minute == 0 && moment.second == 0
+      let next_day = moment.day == previous.day + 1 && moment.month == previous.month
+      let next_month = moment.day == 1 && previous.day == calendar.days_in_month(
+        previous.year,
+        previous.month,
+      )
+      assert index == 0 || next_day || next_month
+      assert calendar.date_time(
+        moment.year,
+        moment.month,
+        moment.day,
+        0,
+        0,
+        0,
+        0,
+      ) == Ok(moment)
+      moment
+    }
+  )
+  assert final.year == 2399 && final.month == 12 && final.day == 31
+}
+
+test "leap years follow the Gregorian rules" {
+  loop year in [1600, 2000, 2004, 2024, 2400, 0, -4] {
+    assert calendar.is_leap_year(year)
+    assert calendar.days_in_month(year, 2) == 29
+  }
+  loop year in [1700, 1800, 1900, 2001, 2025, 2100, -1, -100] {
+    assert !calendar.is_leap_year(year)
+    assert calendar.days_in_month(year, 2) == 28
+  }
+  let lengths = list.map(list.range(1, 13), fn(month) {
+    calendar.days_in_month(2026, month)
+  })
+  assert lengths == [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+  assert calendar.days_in_month(2026, 0) == 0
+  assert calendar.days_in_month(2026, 13) == 0
+}
+
+test "weekdays cycle through a week from a known Sunday" {
+  let names = [
+    Weekday.Sunday,
+    Weekday.Monday,
+    Weekday.Tuesday,
+    Weekday.Wednesday,
+    Weekday.Thursday,
+    Weekday.Friday,
+    Weekday.Saturday,
+  ]
+  let assert Ok(sunday) = calendar.date_time(2026, 12, 6, 0, 0, 0, 0)
+  loop offset in list.range(0, 70) {
+    let moment = calendar.from_timestamp(
+      sunday.to_timestamp().add(time.seconds(offset * 86400)),
+    )
+    let assert [expected, ..] = list.drop(names, offset % 7)
+    assert moment.weekday() == expected
+  }
+  // Before the epoch too.
+  assert _moment(-86400000).weekday() == Weekday.Wednesday
+}
+
+test "date_time checks every field" {
+  let make = fn(fields: #(Int, Int, Int, Int, Int, Int, Int)) {
+    calendar.date_time(
+      fields.0,
+      fields.1,
+      fields.2,
+      fields.3,
+      fields.4,
+      fields.5,
+      fields.6,
+    )
+  }
+  let assert Ok(_) = make(#(2026, 12, 31, 23, 59, 59, 999))
+  let assert Ok(_) = make(#(2024, 2, 29, 0, 0, 0, 0))
+  let refused = [
+    #(2026, 0, 1, 0, 0, 0, 0),
+    #(2026, 13, 1, 0, 0, 0, 0),
+    #(2026, 1, 0, 0, 0, 0, 0),
+    #(2026, 1, 32, 0, 0, 0, 0),
+    #(2026, 4, 31, 0, 0, 0, 0),
+    #(2025, 2, 29, 0, 0, 0, 0),
+    #(2026, 1, 1, 24, 0, 0, 0),
+    #(2026, 1, 1, -1, 0, 0, 0),
+    #(2026, 1, 1, 0, 60, 0, 0),
+    #(2026, 1, 1, 0, 0, 60, 0),
+    #(2026, 1, 1, 0, 0, 0, 1000),
+    #(2026, 1, 1, 0, 0, 0, -1),
+  ]
+  loop fields in refused {
+    assert make(fields) == Error(CalendarError.InvalidDate)
+  }
+}
+
+test "the compact format is the one AWS signs" {
+  let assert Ok(moment) = calendar.date_time(2013, 5, 24, 0, 0, 0, 0)
+  assert moment.to_compact() == "20130524T000000Z"
+  assert _moment(1796589581123).to_compact() == "20261206T203941Z"
+}
+
+test "years outside four digits keep their sign and width" {
+  let assert Ok(early) = calendar.date_time(-1, 1, 1, 0, 0, 0, 0)
+  assert early.to_iso8601() == "-0001-01-01T00:00:00Z"
+  let assert Ok(late) = calendar.date_time(12026, 1, 1, 0, 0, 0, 0)
+  assert late.to_iso8601() == "12026-01-01T00:00:00Z"
+  let assert Ok(far) = calendar.date_time(-4713, 11, 24, 12, 0, 0, 0)
+  assert _moment(far.to_timestamp().milliseconds) == far
+}
+
+test "RFC 3339 offsets, fractions and case are read" {
+  let same = [
+    "2026-12-06T20:39:41Z",
+    "2026-12-06t20:39:41z",
+    "2026-12-06T22:39:41+02:00",
+    "2026-12-06T15:09:41-05:30",
+    "2026-12-07T00:00:41+03:21",
+    "2026-12-06T20:39:41.000Z",
+    "2026-12-06T20:39:41.0004Z",
+  ]
+  loop text in same {
+    let assert Ok(moment) = calendar.parse_iso8601(text)
+    assert moment.to_iso8601() == "2026-12-06T20:39:41Z"
+  }
+  let assert Ok(fraction) = calendar.parse_iso8601("2026-12-06T20:39:41.5Z")
+  assert fraction.millisecond == 500
+  let assert Ok(long) = calendar.parse_iso8601("2026-12-06T20:39:41.123456789Z")
+  assert long.millisecond == 123
+  // An offset can carry the moment into another day, month and year.
+  let assert Ok(turned) = calendar.parse_iso8601("2027-01-01T01:00:00+02:00")
+  assert turned.to_iso8601() == "2026-12-31T23:00:00Z"
+}
+
+test "malformed RFC 3339 text is refused" {
+  let formats = [
+    "",
+    "2026-12-06",
+    "2026-12-06T20:39Z",
+    "2026-12-06T20:39:41",
+    "2026-12-06 20:39:41Z",
+    "2026/12/06T20:39:41Z",
+    "26-12-06T20:39:41Z",
+    "2026-12-06T20:39:41.Z",
+    "2026-12-06T20:39:41+0200",
+    "2026-12-06T20:39:41+02",
+    "2026-12-06T20:39:41ZZ",
+    " 2026-12-06T20:39:41Z",
+    "2026-12-06T20:39:41Z ",
+    "+2026-12-06T20:39:41Z",
+    "2026-1a-06T20:39:41Z",
+    "２026-12-06T20:39:41Z",
+  ]
+  loop text in formats {
+    assert calendar.parse_iso8601(text) == Error(CalendarError.InvalidFormat)
+  }
+  let dates = [
+    "2026-02-30T00:00:00Z",
+    "2026-13-01T00:00:00Z",
+    "2026-12-06T24:00:00Z",
+    "2026-12-06T23:60:00Z",
+    "2026-12-06T23:59:60Z",
+    "2026-12-06T23:59:59+24:00",
+    "2026-12-06T23:59:59+01:60",
+  ]
+  loop text in dates {
+    assert calendar.parse_iso8601(text) == Error(CalendarError.InvalidDate)
+  }
+}
+
+test "HTTP dates are read only in IMF-fixdate form" {
+  let assert Ok(moment) = calendar.parse_http_date(
+    "Sun, 06 Nov 1994 08:49:37 GMT",
+  )
+  assert moment.to_iso8601() == "1994-11-06T08:49:37Z"
+  assert moment.to_http_date() == "Sun, 06 Nov 1994 08:49:37 GMT"
+  let formats = [
+    "Sunday, 06-Nov-94 08:49:37 GMT",
+    "Sun Nov  6 08:49:37 1994",
+    "Sun, 6 Nov 1994 08:49:37 GMT",
+    "Sun, 06 nov 1994 08:49:37 GMT",
+    "sun, 06 Nov 1994 08:49:37 GMT",
+    "Sun, 06 Nov 1994 08:49:37 UTC",
+    "Sun, 06 Nov 1994 08:49:37 GMT ",
+    "Sun 06 Nov 1994 08:49:37 GMT",
+    "Xyz, 06 Nov 1994 08:49:37 GMT",
+    "Sun, 06 Nox 1994 08:49:37 GMT",
+    "",
+  ]
+  loop text in formats {
+    assert calendar.parse_http_date(text) == Error(CalendarError.InvalidFormat)
+  }
+  assert calendar.parse_http_date("Mon, 06 Nov 1994 08:49:37 GMT")
+    == Error(CalendarError.InvalidDate)
+  assert calendar.parse_http_date("Thu, 31 Nov 1994 08:49:37 GMT")
+    == Error(CalendarError.InvalidDate)
+}
+
+test "now is a reading of the current clock" {
+  let before = time.now().milliseconds
+  let reading = calendar.now().to_timestamp().milliseconds
+  let after = time.now().milliseconds
+  assert reading >= before && reading <= after
+}
