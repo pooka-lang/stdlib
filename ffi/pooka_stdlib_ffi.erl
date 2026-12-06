@@ -111,6 +111,11 @@
     bits_to_string/1,
     io_is_terminal/1,
     hash_sha256/1,
+    hash_digest/2,
+    crypto_random_bytes/1,
+    crypto_hmac/3,
+    crypto_equal/2,
+    crypto_pbkdf2/5,
     encoding_hex_encode/1,
     encoding_hex_decode/1,
     encoding_base64_encode/3,
@@ -1021,6 +1026,34 @@ io_is_terminal(Error) ->
 
 %% Return the raw thirty-two-byte SHA-256 digest through OTP crypto.
 hash_sha256(Data) -> crypto:hash(sha256, Data).
+
+%% The digest names come from a closed match in Pooka, so only these atoms
+%% are ever created here.
+%%
+%% ```erlang
+%% hash_digest(<<"sha512">>, <<"abc">>). % 64 raw bytes
+%% ```
+hash_digest(Name, Data) -> crypto:hash(digest(Name), Data).
+
+digest(<<"sha">>) -> sha;
+digest(<<"sha256">>) -> sha256;
+digest(<<"sha384">>) -> sha384;
+digest(<<"sha512">>) -> sha512.
+
+%% Secure random bytes, keyed signatures and slow key derivation. The Pooka
+%% side checks counts and lengths before calling in.
+crypto_random_bytes(Count) -> crypto:strong_rand_bytes(Count).
+
+crypto_hmac(Name, Key, Data) -> crypto:mac(hmac, digest(Name), Key, Data).
+
+%% crypto:hash_equals/2 takes equal-length binaries; a length mismatch is
+%% simply unequal.
+crypto_equal(Left, Right) when byte_size(Left) =:= byte_size(Right) ->
+    crypto:hash_equals(Left, Right);
+crypto_equal(_, _) -> false.
+
+crypto_pbkdf2(Name, Password, Salt, Iterations, Length) ->
+    crypto:pbkdf2_hmac(digest(Name), Password, Salt, Iterations, Length).
 
 %% Hexadecimal and Base64 come from OTP. A partial final byte is filled with
 %% zero bits first, since both encoders take whole bytes only.

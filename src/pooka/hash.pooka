@@ -2,8 +2,10 @@
 
 //// Give a byte parcel a short, reproducible fingerprint.
 ////
-//// Expose SHA-256 through Erlang crypto. The digest is a bit array of thirty-two
-//// bytes, not a hexadecimal string and not a password-storage scheme.
+//// Expose the SHA-1 and SHA-2 digests through Erlang crypto. Each digest is a
+//// bit array of raw bytes, not a hexadecimal string (see `pooka/encoding`) and
+//// not a password-storage scheme (see `crypto.pbkdf2`). For a keyed digest
+//// that proves who wrote a message, use `crypto.hmac`.
 ////
 //// ```pooka
 //// import pooka/bit_array
@@ -16,6 +18,8 @@ module hash
 
 external _Digest from erlang "pooka_stdlib_ffi" {
   hash_sha256(data: BitArray) -> BitArray
+
+  hash_digest(algorithm: String, data: BitArray) -> BitArray
 }
 
 /// Compute a 256-bit SHA-256 digest. The result contains raw digest bytes.
@@ -28,4 +32,46 @@ external _Digest from erlang "pooka_stdlib_ffi" {
 /// ```
 sha256(data: BitArray) -> BitArray {
   _Digest.hash_sha256(data)
+}
+
+/// Compute a 384-bit SHA-384 digest: forty-eight raw bytes.
+///
+/// ```pooka
+/// import pooka/bit_array
+/// import pooka/hash
+///
+/// assert bit_array.byte_size(hash.sha384(bit_array.from_string("hello"))) == 48
+/// ```
+sha384(data: BitArray) -> BitArray {
+  _Digest.hash_digest("sha384", data)
+}
+
+/// Compute a 512-bit SHA-512 digest: sixty-four raw bytes.
+///
+/// ```pooka
+/// import pooka/bit_array
+/// import pooka/hash
+///
+/// assert bit_array.byte_size(hash.sha512(bit_array.from_string("hello"))) == 64
+/// ```
+sha512(data: BitArray) -> BitArray {
+  _Digest.hash_digest("sha512", data)
+}
+
+/// Compute a 160-bit SHA-1 digest: twenty raw bytes.
+///
+/// SHA-1 is broken for collision resistance. Use it only where a protocol
+/// requires it, such as the WebSocket handshake or Git object names, and
+/// never to protect against a forger.
+///
+/// ```pooka
+/// import pooka/bit_array
+/// import pooka/encoding
+/// import pooka/hash
+///
+/// let digest = hash.sha1(bit_array.from_string("abc"))
+/// assert encoding.to_hex(digest) == "a9993e364706816aba3e25717850c26c9cd0d89d"
+/// ```
+sha1(data: BitArray) -> BitArray {
+  _Digest.hash_digest("sha", data)
 }

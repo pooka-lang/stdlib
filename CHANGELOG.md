@@ -7,6 +7,8 @@ All notable changes to the Pooka standard library are documented in this file.
 ### Added
 
 - Add `pooka/encoding` for hexadecimal, standard Base64 and URL-safe Base64. Decoding is strict: Base64 accepts only the canonical spelling of each value, with no white space and no non-zero spare bits, so one value has one spelling.
+- Add `pooka/crypto`: `random_bytes` from the operating system's secure generator, `hmac` with SHA-256, SHA-384 or SHA-512, constant-time `equal`, and `pbkdf2` key derivation that refuses non-positive iteration counts and lengths.
+- Add `hash.sha1`, `hash.sha384` and `hash.sha512`. SHA-1 is documented as only for protocols that require it.
 
 ## 0.4.1 - 2026-11-21
 

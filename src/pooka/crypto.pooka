@@ -1,0 +1,169 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//// Secrets, signatures and slow hashes, from OTP's crypto application.
+////
+//// - `random_bytes` draws from the operating system's secure generator:
+////   use it for session IDs, tokens, salts and keys.
+//// - `hmac` signs a message with a key, so a reader holding the same key
+////   can tell it was not changed.
+//// - `equal` compares two secrets in time that does not depend on where
+////   they differ.
+//// - `pbkdf2` stretches a password into a key slowly on purpose, so a stolen
+////   hash is expensive to guess.
+////
+//// Every value here is raw bytes. Use `pooka/encoding` to write them as
+//// text.
+////
+//// ```pooka
+//// import pooka/bit_array
+//// import pooka/crypto
+////
+//// let key = crypto.random_bytes(32)
+//// let message = bit_array.from_string("order 17 paid")
+//// let signature = crypto.hmac(crypto.Algorithm.Sha256, key, message)
+//// assert crypto.equal(signature, crypto.hmac(crypto.Algorithm.Sha256, key, message))
+//// ```
+
+module crypto
+
+/// The SHA-2 digest behind a signature or a derived key.
+enum Algorithm {
+  Sha256,
+  Sha384,
+  Sha512
+}
+
+/// Why `pbkdf2` refused its arguments.
+enum CryptoError {
+  /// The iteration count was below one.
+  InvalidIterations,
+  /// The requested key length was below one byte.
+  InvalidLength
+}
+
+external _Crypto from erlang "pooka_stdlib_ffi" {
+  crypto_random_bytes(count: Int) -> BitArray
+
+  crypto_hmac(algorithm: String, key: BitArray, data: BitArray) -> BitArray
+
+  crypto_equal(left: BitArray, right: BitArray) -> Bool
+
+  crypto_pbkdf2(
+    algorithm: String,
+    password: BitArray,
+    salt: BitArray,
+    iterations: Int,
+    length: Int,
+  ) -> BitArray
+}
+
+/// `count` bytes from the operating system's cryptographically secure
+/// generator. A count below one gives an empty bit array.
+///
+/// ```pooka
+/// import pooka/bit_array
+/// import pooka/crypto
+///
+/// assert bit_array.byte_size(crypto.random_bytes(16)) == 16
+/// assert crypto.random_bytes(16) != crypto.random_bytes(16)
+/// assert crypto.random_bytes(0) == <<>>
+/// ```
+random_bytes(count: Int) -> BitArray {
+  match count > 0 {
+    True -> _Crypto.crypto_random_bytes(count)
+    False -> <<>>
+  }
+}
+
+/// The HMAC of `data` under `key` (RFC 2104): as many bytes as the digest,
+/// 32 for SHA-256, 48 for SHA-384 and 64 for SHA-512. Any key length works;
+/// one as long as the digest is a good choice.
+///
+/// Check a signature you were given with `equal`, never with `==`.
+///
+/// ```pooka
+/// import pooka/bit_array
+/// import pooka/crypto
+/// import pooka/encoding
+///
+/// let signature = crypto.hmac(
+///   crypto.Algorithm.Sha256,
+///   bit_array.from_string("Jefe"),
+///   bit_array.from_string("what do ya want for nothing?"),
+/// )
+/// assert encoding.to_hex(signature)
+///   == "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"
+/// ```
+hmac(algorithm: Algorithm, key: BitArray, data: BitArray) -> BitArray {
+  _Crypto.crypto_hmac(_name(algorithm), key, data)
+}
+
+/// Whether two byte strings are the same, taking the same time wherever
+/// they first differ. Use it to check signatures, tokens and password
+/// hashes: `==` stops at the first difference, which lets an attacker
+/// guess a secret one byte at a time.
+///
+/// Strings of different lengths are unequal at once. Their lengths are not
+/// treated as secret; compare fixed-length values, such as digests.
+///
+/// ```pooka
+/// import pooka/crypto
+///
+/// assert crypto.equal(<<1, 2, 3>>, <<1, 2, 3>>)
+/// assert !crypto.equal(<<1, 2, 3>>, <<1, 2, 4>>)
+/// assert !crypto.equal(<<1, 2, 3>>, <<1, 2>>)
+/// ```
+equal(left: BitArray, right: BitArray) -> Bool {
+  _Crypto.crypto_equal(left, right)
+}
+
+/// Derive a `length`-byte key from a password with PBKDF2 (RFC 8018),
+/// running HMAC `iterations` times per block. More iterations make each
+/// guess slower; for passwords stored with SHA-256, OWASP suggests at least
+/// 600,000. Give every password its own random salt of 16 bytes or more.
+///
+/// ```pooka
+/// import pooka/bit_array
+/// import pooka/crypto
+/// import pooka/encoding
+///
+/// let assert Ok(key) = crypto.pbkdf2(
+///   crypto.Algorithm.Sha256,
+///   bit_array.from_string("password"),
+///   bit_array.from_string("salt"),
+///   4096,
+///   20,
+/// )
+/// assert encoding.to_hex(key) == "c5e478d59288c841aa530db6845c4c8d962893a0"
+/// assert crypto.pbkdf2(crypto.Algorithm.Sha256, <<>>, <<>>, 0, 32)
+///   == Error(crypto.CryptoError.InvalidIterations)
+/// ```
+pbkdf2(
+  algorithm: Algorithm,
+  password: BitArray,
+  salt: BitArray,
+  iterations: Int,
+  length: Int,
+) -> Result(BitArray, CryptoError) {
+  match #(iterations < 1, length < 1) {
+    #(True, _) -> Error(CryptoError.InvalidIterations)
+    #(_, True) -> Error(CryptoError.InvalidLength)
+    #(False, False) -> Ok(
+      _Crypto.crypto_pbkdf2(
+        _name(algorithm),
+        password,
+        salt,
+        iterations,
+        length,
+      ),
+    )
+  }
+}
+
+_name(algorithm: Algorithm) -> String {
+  match algorithm {
+    Algorithm.Sha256 -> "sha256"
+    Algorithm.Sha384 -> "sha384"
+    Algorithm.Sha512 -> "sha512"
+  }
+}
