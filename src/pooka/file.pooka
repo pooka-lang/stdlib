@@ -4,8 +4,12 @@
 ////
 //// Return filesystem failures as FileError with the relevant path and message.
 //// Text reads validate UTF-8; byte APIs retain the original bytes. Directory
-//// deletion is nonrecursive, while recursive creation tolerates existing
-//// directories.
+//// deletion is nonrecursive unless you ask for `delete_all`, while recursive
+//// creation tolerates existing directories.
+////
+//// `info` and `link_info` describe an entry: its kind, size, modification time
+//// and permission bits. `open_new` creates a file that did not exist and
+//// returns a `Writer` for writing it in pieces.
 ////
 //// ```pooka
 //// import pooka/file
@@ -15,9 +19,62 @@
 
 module file
 
+import pooka/time
+
 /// A file failure carrying the details needed by its caller. Keep this value in
 /// Result until a boundary can explain it.
 class FileError(path: String, message: String)
+
+/// What kind of entry a path names.
+enum FileKind {
+  Regular,
+  Directory,
+  /// Only `link_info` reports links; `info` describes what a link points to.
+  Symlink,
+  /// A device, socket, pipe or anything else.
+  Other
+}
+
+/// What `info` and `link_info` report. `mode` holds the permission bits only,
+/// such as `0o644`, and `modified` is accurate to the second.
+class FileInfo(kind: FileKind, size: Int, modified: time.Timestamp, mode: Int)
+
+class _Device {}
+
+/// A file being written, from `open_new`. Write to it, then close it.
+///
+/// The operating system file belongs to the process that opened it: write and
+/// close it from that same process. It is closed if that process ends.
+class Writer {
+  let path: String
+  let _device: _Device
+
+  new(path: String, device: _Device) {
+    self.path = path
+    self._device = device
+  }
+
+  /// Append bytes at the end of what was written so far.
+  ///
+  /// ```pooka
+  /// import pooka/file
+  ///
+  /// let assert Ok(writer) = file.open_new("/tmp/pooka-writer-doc.txt")
+  /// let assert Ok(Nil) = writer.write(<<"oak, ":utf8>>)
+  /// let assert Ok(Nil) = writer.write(<<"ash":utf8>>)
+  /// let assert Ok(Nil) = writer.close()
+  /// assert file.read("/tmp/pooka-writer-doc.txt") == Ok("oak, ash")
+  /// let assert Ok(Nil) = file.delete("/tmp/pooka-writer-doc.txt")
+  /// ```
+  write(data: BitArray) -> Result(Nil, FileError) {
+    _error(_Filesystem.file_device_write(_device, data), path)
+  }
+
+  /// Flush and close the file. Closing twice is harmless.
+  close() -> Result(Nil, FileError) {
+    _error(_Filesystem.file_device_close(_device), path)
+  }
+}
 
 external _Filesystem from erlang "pooka_stdlib_ffi" {
   file_read(path: String) -> Result(String, String)
@@ -37,6 +94,20 @@ external _Filesystem from erlang "pooka_stdlib_ffi" {
   file_rename(source: String, destination: String) -> Result(Nil, String)
 
   file_list(path: String) -> Result(List(String), String)
+
+  file_info(path: String, follow: Bool) -> Result(#(Int, Int, Int, Int), String)
+
+  file_set_mode(path: String, mode: Int) -> Result(Nil, String)
+
+  file_link(existing: String, name: String) -> Result(Nil, String)
+
+  file_delete_all(path: String) -> Result(Nil, String)
+
+  file_open_new(path: String) -> Result(_Device, String)
+
+  file_device_write(device: _Device, data: BitArray) -> Result(Nil, String)
+
+  file_device_close(device: _Device) -> Result(Nil, String)
 }
 
 /// Translate the foreign error payload into this module's error type while
@@ -212,4 +283,114 @@ create_directories(path: String) -> Result(Nil, FileError) {
 /// ```
 remove_directory(path: String) -> Result(Nil, FileError) {
   _error(_Filesystem.file_action(path, 3), path)
+}
+
+/// Describe the entry at `path`, following symbolic links to what they name.
+///
+/// ```pooka
+/// import pooka/file
+///
+/// let assert Ok(Nil) = file.write("/tmp/pooka-info-doc.txt", "four")
+/// let assert Ok(found) = file.info("/tmp/pooka-info-doc.txt")
+/// assert found.kind == file.FileKind.Regular
+/// assert found.size == 4
+/// let assert Ok(Nil) = file.delete("/tmp/pooka-info-doc.txt")
+/// ```
+info(path: String) -> Result(FileInfo, FileError) {
+  _describe(path, True)
+}
+
+/// Describe the entry at `path` itself. A symbolic link is reported as
+/// `Symlink`, not followed: use this before trusting a path you did not
+/// create, so a link cannot lead you somewhere else.
+///
+/// ```pooka
+/// import pooka/file
+///
+/// let assert Ok(found) = file.link_info("/tmp")
+/// assert found.kind == file.FileKind.Directory || found.kind == file.FileKind.Symlink
+/// ```
+link_info(path: String) -> Result(FileInfo, FileError) {
+  _describe(path, False)
+}
+
+_describe(path: String, follow: Bool) -> Result(FileInfo, FileError) {
+  let #(kind, size, modified, mode) = _error(
+    _Filesystem.file_info(path, follow),
+    path,
+  )?
+  let found = match kind {
+    0 -> FileKind.Regular
+    1 -> FileKind.Directory
+    2 -> FileKind.Symlink
+    _ -> FileKind.Other
+  }
+  Ok(FileInfo(found, size, time.Timestamp(modified * 1000), mode))
+}
+
+/// Set the permission bits of `path`, such as `0o600` for a file only its
+/// owner may read and write.
+///
+/// ```pooka
+/// import pooka/file
+///
+/// let assert Ok(Nil) = file.write("/tmp/pooka-mode-doc.txt", "secret")
+/// let assert Ok(Nil) = file.set_mode("/tmp/pooka-mode-doc.txt", 0o600)
+/// let assert Ok(found) = file.info("/tmp/pooka-mode-doc.txt")
+/// assert found.mode == 0o600
+/// let assert Ok(Nil) = file.delete("/tmp/pooka-mode-doc.txt")
+/// ```
+set_mode(path: String, mode: Int) -> Result(Nil, FileError) {
+  _error(_Filesystem.file_set_mode(path, mode), path)
+}
+
+/// Give the file at `existing` a second name, `name`, on the same filesystem.
+/// An existing `name` is never replaced: the call fails with `eexist`, which
+/// makes a hard link a safe way to publish a finished file under a name only
+/// one writer can claim.
+///
+/// ```pooka
+/// import pooka/file
+///
+/// let assert Ok(Nil) = file.write("/tmp/pooka-link-doc.txt", "shared")
+/// let assert Ok(Nil) = file.hard_link("/tmp/pooka-link-doc.txt", "/tmp/pooka-link-doc-2.txt")
+/// assert file.read("/tmp/pooka-link-doc-2.txt") == Ok("shared")
+/// let assert Error(_) = file.hard_link("/tmp/pooka-link-doc.txt", "/tmp/pooka-link-doc-2.txt")
+/// let assert Ok(Nil) = file.delete("/tmp/pooka-link-doc.txt")
+/// let assert Ok(Nil) = file.delete("/tmp/pooka-link-doc-2.txt")
+/// ```
+hard_link(existing: String, name: String) -> Result(Nil, FileError) {
+  _error(_Filesystem.file_link(existing, name), name)
+}
+
+/// Delete `path` and, if it is a directory, everything inside it. Symbolic
+/// links are removed, never followed. A missing path is an error.
+///
+/// ```pooka
+/// import pooka/file
+///
+/// let assert Ok(Nil) = file.create_directories("/tmp/pooka-tree-doc/a/b")
+/// let assert Ok(Nil) = file.write("/tmp/pooka-tree-doc/a/b/leaf.txt", "x")
+/// let assert Ok(Nil) = file.delete_all("/tmp/pooka-tree-doc")
+/// assert file.exists("/tmp/pooka-tree-doc") == Ok(False)
+/// ```
+delete_all(path: String) -> Result(Nil, FileError) {
+  _error(_Filesystem.file_delete_all(path), path)
+}
+
+/// Create a new, empty file at `path` and open it for writing. An existing
+/// file, directory or link at `path` is never opened or replaced: the call
+/// fails with `eexist` instead.
+///
+/// ```pooka
+/// import pooka/file
+///
+/// let assert Ok(writer) = file.open_new("/tmp/pooka-open-doc.txt")
+/// let assert Ok(Nil) = writer.close()
+/// let assert Error(_) = file.open_new("/tmp/pooka-open-doc.txt")
+/// let assert Ok(Nil) = file.delete("/tmp/pooka-open-doc.txt")
+/// ```
+open_new(path: String) -> Result(Writer, FileError) {
+  let device = _error(_Filesystem.file_open_new(path), path)?
+  Ok(Writer(path, device))
 }

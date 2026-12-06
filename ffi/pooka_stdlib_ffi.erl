@@ -111,6 +111,13 @@
     bits_to_string/1,
     io_is_terminal/1,
     hash_sha256/1,
+    file_info/2,
+    file_set_mode/2,
+    file_link/2,
+    file_delete_all/1,
+    file_open_new/1,
+    file_device_write/2,
+    file_device_close/1,
     hash_digest/2,
     crypto_random_bytes/1,
     crypto_hmac/3,
@@ -567,6 +574,59 @@ file_list(P) ->
         {ok, Names} -> {ok, [unicode:characters_to_binary(N) || N <- Names]};
         {error, R} -> {error, reason(R)}
     end.
+
+%% Describe an entry as {Kind, Size, ModifiedSeconds, PermissionBits}, with
+%% Kind 0 regular, 1 directory, 2 symlink and 3 anything else. Follow says
+%% whether a symbolic link is described or followed.
+%%
+%% ```erlang
+%% file_info(<<"/tmp">>, true). % {ok, {1, 128, 1796589581, 8#755}}
+%% ```
+file_info(P, Follow) ->
+    Read = case Follow of
+        true -> fun file:read_file_info/2;
+        false -> fun file:read_link_info/2
+    end,
+    case Read(P, [raw, {time, posix}]) of
+        {ok, #file_info{type = Type, size = Size, mtime = Modified, mode = Mode}} ->
+            Kind = case Type of
+                regular -> 0;
+                directory -> 1;
+                symlink -> 2;
+                _ -> 3
+            end,
+            {ok, {Kind, Size, Modified, Mode band 8#7777}};
+        {error, R} ->
+            {error, reason(R)}
+    end.
+
+file_set_mode(P, Mode) -> protect(fun() -> unit(file:change_mode(P, Mode)) end).
+
+%% A hard link claims the new name atomically and never replaces one.
+file_link(Existing, New) -> protect(fun() -> unit(file:make_link(Existing, New)) end).
+
+%% file:del_dir_r removes symbolic links without following them, and deletes
+%% a plain file as well as a directory tree.
+file_delete_all(P) -> protect(fun() -> unit(file:del_dir_r(P)) end).
+
+%% Raw devices write from the opening process without the file server. The
+%% exclusive flag refuses any existing entry, links included.
+file_open_new(P) ->
+    case file:open(P, [write, raw, binary, exclusive]) of
+        {ok, Device} -> {ok, Device};
+        {error, R} -> {error, reason(R)}
+    end.
+
+file_device_write(Device, Data) -> protect(fun() -> unit(file:write(Device, Data)) end).
+
+file_device_close(Device) ->
+    protect(fun() ->
+        case file:close(Device) of
+            ok -> {ok, nil};
+            {error, einval} -> {ok, nil};
+            {error, R} -> {error, reason(R)}
+        end
+    end).
 
 %% Join host path components. Empty input is the relative current-directory marker.
 path_join([]) -> <<".">>;
