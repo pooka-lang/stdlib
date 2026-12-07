@@ -117,6 +117,8 @@
     bits_to_string/1,
     io_is_terminal/1,
     io_size/1,
+    cleanup_always/2,
+    cleanup_on_crash/2,
     hash_sha256/1,
     file_info/2,
     file_set_mode/2,
@@ -1214,6 +1216,24 @@ io_size(Rows) ->
     case Answer of
         Size when is_integer(Size), Size > 0 -> {some, Size};
         _ -> none
+    end.
+
+%% Run cleanups on every exit path. The original exception is raised again
+%% with its class, reason and stack trace.
+cleanup_always(Work, After) ->
+    try
+        Work()
+    after
+        After()
+    end.
+
+cleanup_on_crash(Work, After) ->
+    try
+        Work()
+    catch
+        Class:Reason:Stack ->
+            After(),
+            erlang:raise(Class, Reason, Stack)
     end.
 
 %% Return the raw thirty-two-byte SHA-256 digest through OTP crypto.

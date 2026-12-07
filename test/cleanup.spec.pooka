@@ -1,0 +1,154 @@
+//// Cleanups run on the paths they promise, exactly once, and a crash that
+//// passes through them comes out unchanged.
+////
+//// A small Erlang probe catches crashes and keeps a log in the test process,
+//// so each test can see what ran and in which order.
+////
+//// ```pooka
+//// assert cleanup.always(fn() { 1 }, fn() { Nil }) == 1
+//// ```
+
+module cleanup_test
+
+import pooka/cleanup
+import pooka/string
+
+external _Probe from erlang "cleanup_probe" {
+  attempt(work: fn() -> a) -> Result(a, #(String, String))
+
+  origin(work: fn() -> a) -> String
+
+  note(text: String) -> Nil
+
+  notes() -> List(String)
+
+  raise_exit(text: String) -> a
+
+  raise_throw(text: String) -> a
+
+  deep() -> Int
+}
+
+_crash(reason: String) -> Int {
+  panic as reason
+}
+
+test "always runs after work that returns, and keeps its value" {
+  let value = cleanup.always(
+    fn() {
+      _Probe.note("work")
+      "done"
+    },
+    fn() { _Probe.note("after") },
+  )
+  assert value == "done"
+  assert _Probe.notes() == ["work", "after"]
+}
+
+test "always runs after work that crashes, and the crash continues" {
+  let outcome = _Probe.attempt(fn() {
+    cleanup.always(
+      fn() {
+        _Probe.note("work")
+        _crash("broken shelf")
+      },
+      fn() { _Probe.note("after") },
+    )
+  })
+  let assert Error(#("error", reason)) = outcome
+  assert string.contains(reason, "broken shelf")
+  assert _Probe.notes() == ["work", "after"]
+}
+
+test "every kind of crash passes through unchanged" {
+  let exited = _Probe.attempt(fn() {
+    cleanup.always(
+      fn() { _Probe.raise_exit("gone") },
+      fn() { _Probe.note("a") }
+    )
+  })
+  let assert Error(#("exit", _)) = exited
+  let thrown = _Probe.attempt(fn() {
+    cleanup.on_crash(
+      fn() { _Probe.raise_throw("up") },
+      fn() { _Probe.note("b") }
+    )
+  })
+  let assert Error(#("throw", _)) = thrown
+  let failed = _Probe.attempt(fn() {
+    cleanup.on_crash(
+      fn() {
+        let assert Ok(found) = Error("nope")
+        found
+      },
+      fn() { _Probe.note("c") },
+    )
+  })
+  let assert Error(#("error", _)) = failed
+  assert _Probe.notes() == ["a", "b", "c"]
+}
+
+test "on_crash does nothing when the work returns" {
+  let value = cleanup.on_crash(fn() { 42 }, fn() { _Probe.note("after") })
+  assert value == 42
+  assert _Probe.notes() == []
+}
+
+test "on_crash runs once when the work crashes" {
+  let outcome = _Probe.attempt(fn() {
+    cleanup.on_crash(
+      fn() { _crash("pool lost") },
+      fn() { _Probe.note("discard") }
+    )
+  })
+  let assert Error(#("error", reason)) = outcome
+  assert string.contains(reason, "pool lost")
+  assert _Probe.notes() == ["discard"]
+}
+
+test "the original stack trace is kept" {
+  let direct = _Probe.origin(fn() { _Probe.deep() })
+  let through = _Probe.origin(fn() {
+    cleanup.on_crash(fn() { _Probe.deep() }, fn() { Nil })
+  })
+  let around = _Probe.origin(fn() {
+    cleanup.always(fn() { _Probe.deep() }, fn() { Nil })
+  })
+  assert direct == "cleanup_probe:deep"
+  assert through == direct
+  assert around == direct
+}
+
+test "a cleanup that crashes replaces the crash it was cleaning up after" {
+  let outcome = _Probe.attempt(fn() {
+    cleanup.always(fn() { _crash("first") }, fn() { panic as "second" })
+  })
+  let assert Error(#("error", reason)) = outcome
+  assert string.contains(reason, "second")
+  // After successful work, a crashing cleanup still crashes.
+  let late = _Probe.attempt(fn() {
+    cleanup.always(fn() { 1 }, fn() { panic as "late" })
+  })
+  let assert Error(#("error", _)) = late
+}
+
+test "cleanups nest and unwind innermost first" {
+  let outcome = _Probe.attempt(fn() {
+    cleanup.always(
+      fn() {
+        cleanup.on_crash(
+          fn() {
+            cleanup.always(
+              fn() { _crash("deep") },
+              fn() { _Probe.note("inner") }
+            )
+          },
+          fn() { _Probe.note("middle") },
+        )
+      },
+      fn() { _Probe.note("outer") },
+    )
+  })
+  let assert Error(_) = outcome
+  assert _Probe.notes() == ["inner", "middle", "outer"]
+}
