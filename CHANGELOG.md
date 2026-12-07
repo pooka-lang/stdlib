@@ -2,7 +2,7 @@
 
 All notable changes to the Pooka standard library are documented in this file.
 
-## Unreleased
+## 0.5.0 - 2026-12-07
 
 ### Added
 
