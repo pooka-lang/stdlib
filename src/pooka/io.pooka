@@ -31,6 +31,8 @@ external _Stdio from erlang "pooka_stdlib_ffi" {
   io_flush() -> Result(Nil, String)
 
   io_is_terminal(error: Bool) -> Bool
+
+  io_size(rows: Bool) -> Option(Int)
 }
 
 /// Translate the foreign error payload into this module's error type while
@@ -185,4 +187,28 @@ is_terminal() -> Bool {
 /// ```
 is_error_terminal() -> Bool {
   _Stdio.io_is_terminal(True)
+}
+
+/// How many columns wide the terminal on standard output is, or `None` when
+/// output goes to a file, a pipe or anything else without a width.
+///
+/// ```pooka
+/// import pooka/io
+///
+/// let width = io.columns()
+/// ```
+columns() -> Option(Int) {
+  _Stdio.io_size(False)
+}
+
+/// How many rows tall the terminal on standard output is, or `None` when
+/// output is not a terminal.
+///
+/// ```pooka
+/// import pooka/io
+///
+/// let height = io.rows()
+/// ```
+rows() -> Option(Int) {
+  _Stdio.io_size(True)
 }
