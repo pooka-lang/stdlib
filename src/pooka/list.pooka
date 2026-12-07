@@ -8,9 +8,13 @@
 //// in list order.
 ////
 //// ```pooka
+//// module main
+////
 //// import pooka/list
 ////
-//// assert ([1, 2, 3] |> list.map(fn(x) { x * 2 })) == [2, 4, 6]
+//// main() {
+////   assert ([1, 2, 3] |> list.map(fn(x) { x * 2 })) == [2, 4, 6]
+//// }
 //// ```
 
 module list
@@ -47,9 +51,13 @@ external _Erlang from erlang "erlang" {
 /// Return an empty list, ready to welcome elements of one inferred type.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
 ///
-/// assert list.empty() == []
+/// main() {
+///   assert list.empty() == []
+/// }
 /// ```
 empty() -> List(a) {
   []
@@ -58,9 +66,13 @@ empty() -> List(a) {
 /// Ask whether the list has no elements.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
 ///
-/// assert list.is_empty([])
+/// main() {
+///   assert list.is_empty([])
+/// }
 /// ```
 is_empty(values: List(a)) -> Bool {
   match values {
@@ -72,9 +84,13 @@ is_empty(values: List(a)) -> Bool {
 /// Count elements from left to right; this walks the list.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
 ///
-/// assert list.length([1, 2, 3]) == 3
+/// main() {
+///   assert list.length([1, 2, 3]) == 3
+/// }
 /// ```
 length(values: List(a)) -> Int {
   _Erlang.length(values)
@@ -83,9 +99,13 @@ length(values: List(a)) -> Int {
 /// Open the first envelope, or return None for an empty list.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
 ///
-/// assert list.first([4, 5]) == Some(4)
+/// main() {
+///   assert list.first([4, 5]) == Some(4)
+/// }
 /// ```
 first(values: List(a)) -> Option(a) {
   match values {
@@ -97,9 +117,13 @@ first(values: List(a)) -> Option(a) {
 /// Walk to the final element, or return None when there is none.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
 ///
-/// assert list.last([4, 5]) == Some(5)
+/// main() {
+///   assert list.last([4, 5]) == Some(5)
+/// }
 /// ```
 last(values: List(a)) -> Option(a) {
   match values {
@@ -112,9 +136,13 @@ last(values: List(a)) -> Option(a) {
 /// Read a zero-based index. Negative and out-of-range indexes return None.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
 ///
-/// assert list.at([4, 5], 1) == Some(5)
+/// main() {
+///   assert list.at([4, 5], 1) == Some(5)
+/// }
 /// ```
 at(values: List(a), index: Int) -> Option(a) {
   match index < 0 {
@@ -132,9 +160,13 @@ at(values: List(a), index: Int) -> Option(a) {
 /// Put a value at the front without walking the existing list.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
 ///
-/// assert list.prepend([2, 3], 1) == [1, 2, 3]
+/// main() {
+///   assert list.prepend([2, 3], 1) == [1, 2, 3]
+/// }
 /// ```
 prepend(values: List(a), value: a) -> List(a) {
   _Primitives.cons(values, value)
@@ -143,9 +175,13 @@ prepend(values: List(a), value: a) -> List(a) {
 /// Put a value at the end, rebuilding the path through the original list.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
 ///
-/// assert list.append([1, 2], 3) == [1, 2, 3]
+/// main() {
+///   assert list.append([1, 2], 3) == [1, 2, 3]
+/// }
 /// ```
 append(values: List(a), value: a) -> List(a) {
   concat(values, [value])
@@ -154,9 +190,13 @@ append(values: List(a), value: a) -> List(a) {
 /// Join two lists while retaining their element order.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
 ///
-/// assert list.concat([1, 2], [3]) == [1, 2, 3]
+/// main() {
+///   assert list.concat([1, 2], [3]) == [1, 2, 3]
+/// }
 /// ```
 concat(left: List(a), right: List(a)) -> List(a) {
   _Lists.append(left, right)
@@ -165,9 +205,13 @@ concat(left: List(a), right: List(a)) -> List(a) {
 /// Turn the list around in one pass through OTP, without an element callback.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
 ///
-/// assert list.reverse([1, 2, 3]) == [3, 2, 1]
+/// main() {
+///   assert list.reverse([1, 2, 3]) == [3, 2, 1]
+/// }
 /// ```
 reverse(values: List(a)) -> List(a) {
   _Lists.reverse(values)
@@ -177,9 +221,13 @@ reverse(values: List(a)) -> List(a) {
 /// order.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
 ///
-/// assert list.map([1, 2], fn(x) { x * 2 }) == [2, 4]
+/// main() {
+///   assert list.map([1, 2], fn(x) { x * 2 }) == [2, 4]
+/// }
 /// ```
 map(values: List(a), transform: fn(a) -> b) -> List(b) {
   traversal.map(values, transform)
@@ -188,9 +236,13 @@ map(values: List(a), transform: fn(a) -> b) -> List(b) {
 /// Keep the elements whose predicate returns True, preserving their order.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
 ///
-/// assert list.filter([1, 2, 3], fn(x) { x > 1 }) == [2, 3]
+/// main() {
+///   assert list.filter([1, 2, 3], fn(x) { x > 1 }) == [2, 3]
+/// }
 /// ```
 filter(values: List(a), keep: fn(a) -> Bool) -> List(a) {
   traversal.filter(values, keep)
@@ -200,9 +252,13 @@ filter(values: List(a), keep: fn(a) -> Bool) -> List(a) {
 /// None.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
 ///
-/// assert list.filter_map([1, 2], fn(x) { Some(x + 1) }) == [2, 3]
+/// main() {
+///   assert list.filter_map([1, 2], fn(x) { Some(x + 1) }) == [2, 3]
+/// }
 /// ```
 filter_map(values: List(a), transform: fn(a) -> Option(b)) -> List(b) {
   values
@@ -219,9 +275,13 @@ filter_map(values: List(a), transform: fn(a) -> Option(b)) -> List(b) {
 /// first, element second.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
 ///
-/// assert list.fold([1, 2, 3], 0, fn(acc, x) { acc + x }) == 6
+/// main() {
+///   assert list.fold([1, 2, 3], 0, fn(acc, x) { acc + x }) == 6
+/// }
 /// ```
 fold(values: List(a), initial: b, step: fn(b, a) -> b) -> b {
   traversal.fold(values, initial, step)
@@ -230,9 +290,13 @@ fold(values: List(a), initial: b, step: fn(b, a) -> b) -> b {
 /// Stop at the first element accepted by the predicate.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
 ///
-/// assert list.find([1, 2, 3], fn(x) { x > 1 }) == Some(2)
+/// main() {
+///   assert list.find([1, 2, 3], fn(x) { x > 1 }) == Some(2)
+/// }
 /// ```
 find(values: List(a), predicate: fn(a) -> Bool) -> Option(a) {
   match values {
@@ -247,9 +311,13 @@ find(values: List(a), predicate: fn(a) -> Bool) -> Option(a) {
 /// Return True as soon as one element satisfies the predicate.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
 ///
-/// assert list.any([1, 2], fn(x) { x == 2 })
+/// main() {
+///   assert list.any([1, 2], fn(x) { x == 2 })
+/// }
 /// ```
 any(values: List(a), predicate: fn(a) -> Bool) -> Bool {
   match find(values, predicate) {
@@ -262,9 +330,13 @@ any(values: List(a), predicate: fn(a) -> Bool) -> Bool {
 /// counterexample.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
 ///
-/// assert list.all([], fn(x: Int) { x > 0 })
+/// main() {
+///   assert list.all([], fn(x: Int) { x > 0 })
+/// }
 /// ```
 all(values: List(a), predicate: fn(a) -> Bool) -> Bool {
   traversal.all(values, predicate)
@@ -273,9 +345,13 @@ all(values: List(a), predicate: fn(a) -> Bool) -> Bool {
 /// Test membership with the language's equality operation.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
 ///
-/// assert list.contains([1, 2], 2)
+/// main() {
+///   assert list.contains([1, 2], 2)
+/// }
 /// ```
 contains(values: List(a), value: a) -> Bool {
   any(values, fn(x) { x == value })
@@ -284,9 +360,13 @@ contains(values: List(a), value: a) -> Bool {
 /// Keep at most count elements. A nonpositive count produces an empty list.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
 ///
-/// assert list.take([1, 2, 3], 2) == [1, 2]
+/// main() {
+///   assert list.take([1, 2, 3], 2) == [1, 2]
+/// }
 /// ```
 take(values: List(a), count: Int) -> List(a) {
   values
@@ -309,9 +389,13 @@ _take(values, count, acc) {
 /// Discard at most count elements. A nonpositive count leaves the list alone.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
 ///
-/// assert list.drop([1, 2, 3], 2) == [3]
+/// main() {
+///   assert list.drop([1, 2, 3], 2) == [3]
+/// }
 /// ```
 drop(values: List(a), count: Int) -> List(a) {
   match count <= 0 {
@@ -326,9 +410,13 @@ drop(values: List(a), count: Int) -> List(a) {
 /// Stable-sort using the Erlang term order exposed by the comparison primitive.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
 ///
-/// assert list.sort([3, 1, 2]) == [1, 2, 3]
+/// main() {
+///   assert list.sort([3, 1, 2]) == [1, 2, 3]
+/// }
 /// ```
 sort(values: List(a)) -> List(a) {
   _Lists.sort(values)
@@ -338,24 +426,32 @@ sort(values: List(a)) -> List(a) {
 /// relative order.
 ///
 /// ```pooka
-/// import pooka/list
-/// import pooka/order.{Order}
+/// module main
 ///
-/// assert list.sort_by([3, 1, 2], fn(a, b) { order.from_int(a - b) }) == [1, 2, 3]
+/// import pooka/list
+/// import pooka/order
+///
+/// main() {
+///   assert list.sort_by([3, 1, 2], fn(a, b) { order.from_int(a - b) }) == [1, 2, 3]
+/// }
 /// ```
 ///
 /// A string field can lead the procession too. Equal names keep their order.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
 /// import pooka/string
 ///
 /// class Owl(name: String)
 ///
-/// let owls = [Owl("Fig"), Owl("Ada")]
-/// assert list.sort_by(owls, fn(a: Owl, b: Owl) {
-///   string.compare(a.name, b.name)
-/// }) == [Owl("Ada"), Owl("Fig")]
+/// main() {
+///   let owls = [Owl("Fig"), Owl("Ada")]
+///   assert list.sort_by(owls, fn(a: Owl, b: Owl) {
+///     string.compare(a.name, b.name)
+///   }) == [Owl("Ada"), Owl("Fig")]
+/// }
 /// ```
 sort_by(values: List(a), compare: fn(a, a) -> Order) -> List(a) {
   match values {
@@ -390,9 +486,13 @@ _merge(left, right, compare, acc) {
 /// already kept.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
 ///
-/// assert list.unique([2, 1, 2, 1]) == [2, 1]
+/// main() {
+///   assert list.unique([2, 1, 2, 1]) == [2, 1]
+/// }
 /// ```
 unique(values: List(a)) -> List(a) {
   values
@@ -409,9 +509,13 @@ unique(values: List(a)) -> List(a) {
 /// produce an empty list.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
 ///
-/// assert list.range(2, 5) == [2, 3, 4]
+/// main() {
+///   assert list.range(2, 5) == [2, 3, 4]
+/// }
 /// ```
 range(start: Int, end: Int) -> List(Int) {
   _range(start, end, [])
@@ -429,8 +533,13 @@ _range(start, end, acc) {
 /// Let nested lists leave in a single queue, preserving both levels of order.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
-/// assert list.flatten([[1], [], [2, 3]]) == [1, 2, 3]
+///
+/// main() {
+///   assert list.flatten([[1], [], [2, 3]]) == [1, 2, 3]
+/// }
 /// ```
 flatten(values: List(List(a))) -> List(a) {
   values
@@ -443,8 +552,13 @@ flatten(values: List(List(a))) -> List(a) {
 /// Visit each item once, then join the returned lists in their original order.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
-/// assert list.flat_map([1, 2], fn(n) { [n, n] }) == [1, 1, 2, 2]
+///
+/// main() {
+///   assert list.flat_map([1, 2], fn(n) { [n, n] }) == [1, 1, 2, 2]
+/// }
 /// ```
 flat_map(values: List(a), transform: fn(a) -> List(b)) -> List(b) {
   values
@@ -457,8 +571,13 @@ flat_map(values: List(a), transform: fn(a) -> List(b)) -> List(b) {
 /// Pair the visitors while both queues have someone left. Stop at the shorter list.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
-/// assert list.zip([1, 2], ["owl"]) == [#(1, "owl")]
+///
+/// main() {
+///   assert list.zip([1, 2], ["owl"]) == [#(1, "owl")]
+/// }
 /// ```
 zip(left: List(a), right: List(b)) -> List(#(a, b)) {
   _zip(left, right, [])
@@ -475,8 +594,13 @@ _zip(left, right, acc) {
 /// Perform an effect for each item from left to right. The empty list returns Nil.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
-/// list.each([1, 2], fn(n) { assert n > 0 })
+///
+/// main() {
+///   list.each([1, 2], fn(n) { assert n > 0 })
+/// }
 /// ```
 each(values: List(a), visit: fn(a) -> Nil) -> Nil {
   traversal.each(values, visit)
@@ -486,8 +610,13 @@ each(values: List(a), visit: fn(a) -> Nil) -> Nil {
 /// The predicate runs once for every item.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
-/// assert list.partition([1, 2, 3], fn(n) { n > 1 }) == #([2, 3], [1])
+///
+/// main() {
+///   assert list.partition([1, 2, 3], fn(n) { n > 1 }) == #([2, 3], [1])
+/// }
 /// ```
 partition(values: List(a), keep: fn(a) -> Bool) -> #(List(a), List(a)) {
   let #(yes, no) = fold(values, #([], []), fn(acc, value) {
@@ -504,8 +633,13 @@ partition(values: List(a), keep: fn(a) -> Bool) -> #(List(a), List(a)) {
 /// list on the right; oversized counts leave an empty right side.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
-/// assert list.split([1, 2, 3], 2) == #([1, 2], [3])
+///
+/// main() {
+///   assert list.split([1, 2, 3], 2) == #([1, 2], [3])
+/// }
 /// ```
 split(values: List(a), count: Int) -> #(List(a), List(a)) {
   _split(values, count, [])
@@ -526,8 +660,13 @@ _split(values, count, acc) {
 /// False; the remaining suffix is returned unchanged.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
-/// assert list.split_while([1, 2, 0, 3], fn(n) { n > 0 }) == #([1, 2], [0, 3])
+///
+/// main() {
+///   assert list.split_while([1, 2, 0, 3], fn(n) { n > 0 }) == #([1, 2], [0, 3])
+/// }
 /// ```
 split_while(values: List(a), keep: fn(a) -> Bool) -> #(List(a), List(a)) {
   _split_while(values, keep, [])
@@ -546,8 +685,13 @@ _split_while(values, keep, acc) {
 /// Return the first Some produced by the callback. Later items are not visited.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
-/// assert list.find_map([1, 2], fn(n) { match n { 2 -> Some("owl") _ -> None } }) == Some("owl")
+///
+/// main() {
+///   assert list.find_map([1, 2], fn(n) { match n { 2 -> Some("owl") _ -> None } }) == Some("owl")
+/// }
 /// ```
 find_map(values: List(a), find: fn(a) -> Option(b)) -> Option(b) {
   match values {
@@ -562,8 +706,13 @@ find_map(values: List(a), find: fn(a) -> Option(b)) -> Option(b) {
 /// Count the matching items, asking the predicate once for each one.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
-/// assert list.count([1, 2, 3], fn(n) { n > 1 }) == 2
+///
+/// main() {
+///   assert list.count([1, 2, 3], fn(n) { n > 1 }) == 2
+/// }
 /// ```
 count(values: List(a), keep: fn(a) -> Bool) -> Int {
   fold(values, 0, fn(total, value) {
@@ -577,8 +726,13 @@ count(values: List(a), keep: fn(a) -> Bool) -> Int {
 /// Make a list containing count copies of value. Non-positive counts return [].
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
-/// assert list.repeat("owl", 2) == ["owl", "owl"]
+///
+/// main() {
+///   assert list.repeat("owl", 2) == ["owl", "owl"]
+/// }
 /// ```
 repeat(value: a, count: Int) -> List(a) {
   _repeat(value, count, [])
@@ -595,8 +749,13 @@ _repeat(value, count, acc) {
 /// value first and its index second.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
-/// assert list.index_map([10, 20], fn(n, index) { n + index }) == [10, 21]
+///
+/// main() {
+///   assert list.index_map([10, 20], fn(n, index) { n + index }) == [10, 21]
+/// }
 /// ```
 index_map(values: List(a), transform: fn(a, Int) -> b) -> List(b) {
   _index_map(values, transform, 0, [])
@@ -617,8 +776,13 @@ _index_map(values, transform, index, acc) {
 /// Fold with the accumulator, value and zero-based index, in that order.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
-/// assert list.index_fold([10, 20], 0, fn(acc, n, index) { acc + n + index }) == 31
+///
+/// main() {
+///   assert list.index_fold([10, 20], 0, fn(acc, n, index) { acc + n + index }) == 31
+/// }
 /// ```
 index_fold(values: List(a), initial: b, step: fn(b, a, Int) -> b) -> b {
   _index_fold(values, initial, step, 0)
@@ -634,8 +798,13 @@ _index_fold(values, acc, step, index) {
 /// Look up the first pair with this key. Missing keys return None.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
-/// assert list.key_find([#("owl", 2), #("owl", 3)], "owl") == Some(2)
+///
+/// main() {
+///   assert list.key_find([#("owl", 2), #("owl", 3)], "owl") == Some(2)
+/// }
 /// ```
 key_find(pairs: List(#(k, v)), key: k) -> Option(v) {
   match pairs {
@@ -654,8 +823,13 @@ key_find(pairs: List(#(k, v)), key: k) -> Option(v) {
 /// callbacks are not called. An empty list succeeds with Ok([]).
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
-/// assert list.try_map([1, 2], fn(n) { Ok(n + 1) }) == Ok([2, 3])
+///
+/// main() {
+///   assert list.try_map([1, 2], fn(n) { Ok(n + 1) }) == Ok([2, 3])
+/// }
 /// ```
 try_map(values: List(a), transform: fn(a) -> Result(b, e)) -> Result(List(b), e) {
   _try_map(values, transform, [])
@@ -678,8 +852,13 @@ _try_map(values: List(a), transform: fn(a) -> Result(b, e), acc: List(b)) -> Res
 /// walk; an empty list returns Ok(initial).
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
-/// assert list.try_fold([1, 2], 0, fn(acc, n) { Ok(acc + n) }) == Ok(3)
+///
+/// main() {
+///   assert list.try_fold([1, 2], 0, fn(acc, n) { Ok(acc + n) }) == Ok(3)
+/// }
 /// ```
 try_fold(values: List(a), initial: b, step: fn(b, a) -> Result(b, e)) -> Result(
   b,
@@ -698,9 +877,14 @@ try_fold(values: List(a), initial: b, step: fn(b, a) -> Result(b, e)) -> Result(
 /// succeeds with Ok(Nil).
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list
-/// assert list.try_each([1, 2], fn(n) { assert n > 0
-///   Ok(Nil) }) == Ok(Nil)
+///
+/// main() {
+///   assert list.try_each([1, 2], fn(n) { assert n > 0
+///     Ok(Nil) }) == Ok(Nil)
+/// }
 /// ```
 try_each(values: List(a), visit: fn(a) -> Result(Nil, e)) -> Result(Nil, e) {
   match values {
@@ -715,7 +899,13 @@ try_each(values: List(a), visit: fn(a) -> Result(Nil, e)) -> Result(Nil, e) {
 /// Keep the longest matching prefix. The first False ends the visit.
 ///
 /// ```pooka
-/// assert list.take_while([1, 2, 0, 3], fn(n) { n > 0 }) == [1, 2]
+/// module main
+///
+/// import pooka/list
+///
+/// main() {
+///   assert list.take_while([1, 2, 0, 3], fn(n) { n > 0 }) == [1, 2]
+/// }
 /// ```
 take_while(values: List(a), keep: fn(a) -> Bool) -> List(a) {
   let #(prefix, _) = split_while(values, keep)
@@ -725,7 +915,13 @@ take_while(values: List(a), keep: fn(a) -> Bool) -> List(a) {
 /// Return the suffix after the longest matching prefix.
 ///
 /// ```pooka
-/// assert list.drop_while([1, 2, 0, 3], fn(n) { n > 0 }) == [0, 3]
+/// module main
+///
+/// import pooka/list
+///
+/// main() {
+///   assert list.drop_while([1, 2, 0, 3], fn(n) { n > 0 }) == [0, 3]
+/// }
 /// ```
 drop_while(values: List(a), keep: fn(a) -> Bool) -> List(a) {
   match values {
@@ -740,7 +936,13 @@ drop_while(values: List(a), keep: fn(a) -> Bool) -> List(a) {
 /// Divide into nonempty chunks. Non-positive sizes produce no chunks.
 ///
 /// ```pooka
-/// assert list.chunk([1, 2, 3], 2) == [[1, 2], [3]]
+/// module main
+///
+/// import pooka/list
+///
+/// main() {
+///   assert list.chunk([1, 2, 3], 2) == [[1, 2], [3]]
+/// }
 /// ```
 chunk(values: List(a), size: Int) -> List(List(a)) {
   match size <= 0 {
@@ -762,7 +964,13 @@ _chunk(values, size, acc) {
 /// Group equal keys in a dictionary; each group keeps input order.
 ///
 /// ```pooka
-/// assert list.group([1, 2, 3], fn(n) { n % 2 }).get(1) == Some([1, 3])
+/// module main
+///
+/// import pooka/list
+///
+/// main() {
+///   assert list.group([1, 2, 3], fn(n) { n % 2 }).get(1) == Some([1, 3])
+/// }
 /// ```
 group(values: List(a), key: fn(a) -> k) -> dict.Dict(k, List(a)) {
   fold(values, dict.empty(), fn(groups, value) {
@@ -796,7 +1004,13 @@ class Stop(a) is FoldStep(a) {
 /// Fold until Stop, without visiting the remaining values.
 ///
 /// ```pooka
-/// assert list.fold_until([1, 2], 0, fn(acc, n) { list.Stop(acc + n) }) == 1
+/// module main
+///
+/// import pooka/list
+///
+/// main() {
+///   assert list.fold_until([1, 2], 0, fn(acc, n) { list.Stop(acc + n) }) == 1
+/// }
 /// ```
 fold_until(values: List(a), initial: b, step: fn(b, a) -> FoldStep(b)) -> b {
   match values {
@@ -812,7 +1026,13 @@ fold_until(values: List(a), initial: b, step: fn(b, a) -> FoldStep(b)) -> b {
 /// Fold a nonempty list using its first element as the initial accumulator.
 ///
 /// ```pooka
-/// assert list.reduce([1, 2, 3], fn(a, b) { a + b }) == Some(6)
+/// module main
+///
+/// import pooka/list
+///
+/// main() {
+///   assert list.reduce([1, 2, 3], fn(a, b) { a + b }) == Some(6)
+/// }
 /// ```
 reduce(values: List(a), step: fn(a, a) -> a) -> Option(a) {
   match values {
@@ -824,7 +1044,13 @@ reduce(values: List(a), step: fn(a, a) -> a) -> Option(a) {
 /// Group consecutive elements with equal keys, keeping separate later runs.
 ///
 /// ```pooka
-/// assert list.chunk_by([1, 3, 2, 4, 5], fn(n) { n % 2 }) == [[1, 3], [2, 4], [5]]
+/// module main
+///
+/// import pooka/list
+///
+/// main() {
+///   assert list.chunk_by([1, 3, 2, 4, 5], fn(n) { n % 2 }) == [[1, 3], [2, 4], [5]]
+/// }
 /// ```
 chunk_by(values: List(a), key: fn(a) -> k) -> List(List(a)) {
   match values {

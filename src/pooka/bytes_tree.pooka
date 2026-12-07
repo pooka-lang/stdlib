@@ -6,7 +6,13 @@
 //// Partial final bytes are preserved; this tree accepts arbitrary bitstrings.
 ////
 //// ```pooka
-//// assert bytes_tree.to_bit_array(bytes_tree.from_bit_array(<<1, 2>>)) == <<1, 2>>
+//// module main
+////
+//// import pooka/bytes_tree
+////
+//// main() {
+////   assert bytes_tree.to_bit_array(bytes_tree.from_bit_array(<<1, 2>>)) == <<1, 2>>
+//// }
 //// ```
 
 module bytes_tree
@@ -30,9 +36,13 @@ class _Branch(left: BytesTree, right: BytesTree) is BytesTree
 /// Start without any chunks.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bytes_tree
 ///
-/// assert bytes_tree.is_empty(bytes_tree.new())
+/// main() {
+///   assert bytes_tree.is_empty(bytes_tree.new())
+/// }
 /// ```
 new() -> BytesTree {
   _Empty()
@@ -41,9 +51,13 @@ new() -> BytesTree {
 /// Keep a chunk without copying its contents.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bytes_tree
 ///
-/// assert bytes_tree.to_bit_array(bytes_tree.from_bit_array(<<1, 2>>)) == <<1, 2>>
+/// main() {
+///   assert bytes_tree.to_bit_array(bytes_tree.from_bit_array(<<1, 2>>)) == <<1, 2>>
+/// }
 /// ```
 from_bit_array(value: BitArray) -> BytesTree {
   _Leaf(value)
@@ -52,7 +66,13 @@ from_bit_array(value: BitArray) -> BytesTree {
 /// Attach one chunk in constant time.
 ///
 /// ```pooka
-/// assert bytes_tree.to_bit_array(bytes_tree.append(bytes_tree.new(), <<1, 2>>)) == <<1, 2>>
+/// module main
+///
+/// import pooka/bytes_tree
+///
+/// main() {
+///   assert bytes_tree.to_bit_array(bytes_tree.append(bytes_tree.new(), <<1, 2>>)) == <<1, 2>>
+/// }
 /// ```
 append(tree: BytesTree, value: BitArray) -> BytesTree {
   append_tree(tree, from_bit_array(value))
@@ -61,11 +81,15 @@ append(tree: BytesTree, value: BitArray) -> BytesTree {
 /// Attach another tree without walking either side.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bytes_tree
 ///
-/// let left = bytes_tree.from_bit_array(<<1:1>>)
-/// let right = bytes_tree.from_bit_array(<<0:1>>)
-/// assert bytes_tree.to_bit_array(bytes_tree.append_tree(left, right)) == <<2:2>>
+/// main() {
+///   let left = bytes_tree.from_bit_array(<<1:1>>)
+///   let right = bytes_tree.from_bit_array(<<0:1>>)
+///   assert bytes_tree.to_bit_array(bytes_tree.append_tree(left, right)) == <<2:2>>
+/// }
 /// ```
 append_tree(left: BytesTree, right: BytesTree) -> BytesTree {
   _Branch(left, right)
@@ -74,10 +98,14 @@ append_tree(left: BytesTree, right: BytesTree) -> BytesTree {
 /// Place one chunk before the earlier tree.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bytes_tree
 ///
-/// let tree = bytes_tree.from_bit_array(<<2>>)
-/// assert bytes_tree.to_bit_array(bytes_tree.prepend(tree, <<1>>)) == <<1, 2>>
+/// main() {
+///   let tree = bytes_tree.from_bit_array(<<2>>)
+///   assert bytes_tree.to_bit_array(bytes_tree.prepend(tree, <<1>>)) == <<1, 2>>
+/// }
 /// ```
 prepend(tree: BytesTree, value: BitArray) -> BytesTree {
   append_tree(from_bit_array(value), tree)
@@ -86,10 +114,14 @@ prepend(tree: BytesTree, value: BitArray) -> BytesTree {
 /// Join trees in input order without rendering their chunks.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bytes_tree
 ///
-/// let trees = [bytes_tree.from_bit_array(<<1>>), bytes_tree.from_bit_array(<<2>>)]
-/// assert bytes_tree.to_bit_array(bytes_tree.concat(trees)) == <<1, 2>>
+/// main() {
+///   let trees = [bytes_tree.from_bit_array(<<1>>), bytes_tree.from_bit_array(<<2>>)]
+///   assert bytes_tree.to_bit_array(bytes_tree.concat(trees)) == <<1, 2>>
+/// }
 /// ```
 concat(trees: List(BytesTree)) -> BytesTree {
   list.fold(trees, new(), append_tree)
@@ -98,9 +130,13 @@ concat(trees: List(BytesTree)) -> BytesTree {
 /// Keep each supplied chunk as a leaf.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bytes_tree
 ///
-/// assert bytes_tree.to_bit_array(bytes_tree.from_bit_arrays([<<1>>, <<2>>])) == <<1, 2>>
+/// main() {
+///   assert bytes_tree.to_bit_array(bytes_tree.from_bit_arrays([<<1>>, <<2>>])) == <<1, 2>>
+/// }
 /// ```
 from_bit_arrays(values: List(BitArray)) -> BytesTree {
   list.fold(values, new(), append)
@@ -109,9 +145,13 @@ from_bit_arrays(values: List(BitArray)) -> BytesTree {
 /// Render once, preserving every chunk's order.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bytes_tree
 ///
-/// assert bytes_tree.to_bit_array(bytes_tree.new()) == <<>>
+/// main() {
+///   assert bytes_tree.to_bit_array(bytes_tree.new()) == <<>>
+/// }
 /// ```
 to_bit_array(tree: BytesTree) -> BitArray {
   bit_array.concat(_chunks([tree], []))
@@ -120,10 +160,14 @@ to_bit_array(tree: BytesTree) -> BitArray {
 /// Byte-oriented size rounds a partial final byte up after rendering.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bytes_tree
 ///
-/// let tree = bytes_tree.from_bit_arrays([<<1:1>>, <<0:1>>])
-/// assert bytes_tree.byte_size(tree) == 1
+/// main() {
+///   let tree = bytes_tree.from_bit_arrays([<<1:1>>, <<0:1>>])
+///   assert bytes_tree.byte_size(tree) == 1
+/// }
 /// ```
 byte_size(tree: BytesTree) -> Int {
   _Sizes.quotient(bit_size(tree) + 7, 8)
@@ -132,9 +176,13 @@ byte_size(tree: BytesTree) -> Int {
 /// Count every bit without rendering the tree.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bytes_tree
 ///
-/// assert bytes_tree.bit_size(bytes_tree.from_bit_array(<<1:1>>)) == 1
+/// main() {
+///   assert bytes_tree.bit_size(bytes_tree.from_bit_array(<<1:1>>)) == 1
+/// }
 /// ```
 bit_size(tree: BytesTree) -> Int {
   list.fold(_chunks([tree], []), 0, fn(acc, value) {
@@ -145,9 +193,13 @@ bit_size(tree: BytesTree) -> Int {
 /// Ask whether rendering would produce an empty value.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bytes_tree
 ///
-/// assert bytes_tree.is_empty(bytes_tree.from_bit_array(<<>>))
+/// main() {
+///   assert bytes_tree.is_empty(bytes_tree.from_bit_array(<<>>))
+/// }
 /// ```
 is_empty(tree: BytesTree) -> Bool {
   bit_size(tree) == 0

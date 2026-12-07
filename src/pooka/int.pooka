@@ -8,9 +8,13 @@
 //// through thirty-six.
 ////
 //// ```pooka
+//// module main
+////
 //// import pooka/int
 ////
-//// assert int.divide(-5, 2) == Ok(-2)
+//// main() {
+////   assert int.divide(-5, 2) == Ok(-2)
+//// }
 //// ```
 
 module int
@@ -45,9 +49,13 @@ external _Integers from erlang "pooka_stdlib_ffi" {
 /// Parse a integer value, retaining failure as ParseError.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/int
 ///
-/// assert int.parse("3") == Ok(3)
+/// main() {
+///   assert int.parse("3") == Ok(3)
+/// }
 /// ```
 parse(text: String) -> Result(Int, ParseError) {
   match _Integers.int_parse(text) {
@@ -59,9 +67,14 @@ parse(text: String) -> Result(Int, ParseError) {
 /// Render a integer value using the library's textual representation.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/int
 ///
-/// let text = int.to_string(3)
+/// main() {
+///   let text = int.to_string(3)
+///   echo text
+/// }
 /// ```
 to_string(value: Int) -> String {
   _Integers.int_string(value)
@@ -70,9 +83,13 @@ to_string(value: Int) -> String {
 /// Return the nonnegative magnitude.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/int
 ///
-/// assert int.abs(-3) == 3
+/// main() {
+///   assert int.abs(-3) == 3
+/// }
 /// ```
 abs(value: Int) -> Int {
   match value < 0 {
@@ -84,9 +101,13 @@ abs(value: Int) -> Int {
 /// Return the smaller value.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/int
 ///
-/// assert int.min(2, 3) == 2
+/// main() {
+///   assert int.min(2, 3) == 2
+/// }
 /// ```
 min(a: Int, b: Int) -> Int {
   match a < b {
@@ -98,9 +119,13 @@ min(a: Int, b: Int) -> Int {
 /// Return the larger value.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/int
 ///
-/// assert int.max(2, 3) == 3
+/// main() {
+///   assert int.max(2, 3) == 3
+/// }
 /// ```
 max(a: Int, b: Int) -> Int {
   match a > b {
@@ -112,9 +137,13 @@ max(a: Int, b: Int) -> Int {
 /// Keep a value between the bounds; reversed bounds are normalized first.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/int
 ///
-/// assert int.clamp(3, -2, 2) == 2
+/// main() {
+///   assert int.clamp(3, -2, 2) == 2
+/// }
 /// ```
 clamp(value: Int, lower: Int, upper: Int) -> Int {
   min(max(value, min(lower, upper)), max(lower, upper))
@@ -124,9 +153,13 @@ clamp(value: Int, lower: Int, upper: Int) -> Int {
 /// exponents return MathError.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/int
 ///
-/// assert int.pow(2, 10) == Ok(1024)
+/// main() {
+///   assert int.pow(2, 10) == Ok(1024)
+/// }
 /// ```
 pow(base: Int, exponent: Int) -> Result(Int, MathError) {
   match exponent < 0 {
@@ -151,9 +184,13 @@ _pow(base: Int, exponent: Int, acc: Int) -> Int {
 /// a BEAM float.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/int
 ///
-/// assert int.to_float(2) == Ok(2.0)
+/// main() {
+///   assert int.to_float(2) == Ok(2.0)
+/// }
 /// ```
 to_float(value: Int) -> Result(Float, MathError) {
   match _Integers.int_to_float(value) {
@@ -165,9 +202,13 @@ to_float(value: Int) -> Result(Float, MathError) {
 /// Test divisibility by two, including negative integers.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/int
 ///
-/// assert int.is_even(-4)
+/// main() {
+///   assert int.is_even(-4)
+/// }
 /// ```
 is_even(value: Int) -> Bool {
   value % 2 == 0
@@ -176,9 +217,13 @@ is_even(value: Int) -> Bool {
 /// Test whether the integer is not even.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/int
 ///
-/// assert int.is_odd(-3)
+/// main() {
+///   assert int.is_odd(-3)
+/// }
 /// ```
 is_odd(value: Int) -> Bool {
   !is_even(value)
@@ -187,9 +232,13 @@ is_odd(value: Int) -> Bool {
 /// Divide with truncation toward zero. A zero divisor returns DivisionByZero.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/int
 ///
-/// assert int.divide(-5, 2) == Ok(-2)
+/// main() {
+///   assert int.divide(-5, 2) == Ok(-2)
+/// }
 /// ```
 divide(dividend: Int, divisor: Int) -> Result(Int, MathError) {
   match divisor {
@@ -202,9 +251,13 @@ divide(dividend: Int, divisor: Int) -> Result(Int, MathError) {
 /// returns DivisionByZero.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/int
 ///
-/// assert int.remainder(-5, 2) == Ok(-1)
+/// main() {
+///   assert int.remainder(-5, 2) == Ok(-1)
+/// }
 /// ```
 remainder(dividend: Int, divisor: Int) -> Result(Int, MathError) {
   match divisor {
@@ -216,9 +269,13 @@ remainder(dividend: Int, divisor: Int) -> Result(Int, MathError) {
 /// Render a lowercase integer in bases two through thirty-six.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/int
 ///
-/// assert int.to_base(255, 16) == Ok("ff")
+/// main() {
+///   assert int.to_base(255, 16) == Ok("ff")
+/// }
 /// ```
 to_base(value: Int, base: Int) -> Result(String, MathError) {
   match base >= 2 && base <= 36 {
@@ -231,9 +288,13 @@ to_base(value: Int, base: Int) -> Result(String, MathError) {
 /// return ParseError.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/int
 ///
-/// assert int.parse_base("ff", 16) == Ok(255)
+/// main() {
+///   assert int.parse_base("ff", 16) == Ok(255)
+/// }
 /// ```
 parse_base(text: String, base: Int) -> Result(Int, ParseError) {
   match base >= 2 && base <= 36 {
@@ -248,9 +309,14 @@ parse_base(text: String, base: Int) -> Result(Int, ParseError) {
 /// Compare integers without losing precision to a floating-point conversion.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/int
 /// import pooka/order.{Order}
-/// assert int.compare(2, 3) == Order.Less
+///
+/// main() {
+///   assert int.compare(2, 3) == Order.Less
+/// }
 /// ```
 compare(left: Int, right: Int) -> Order {
   match left < right {

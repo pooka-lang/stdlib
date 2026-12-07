@@ -7,9 +7,13 @@
 //// integers keep their sign.
 ////
 //// ```pooka
+//// module main
+////
 //// import pooka/bit
 ////
-//// assert bit.set(0, 3) == Ok(8)
+//// main() {
+////   assert bit.set(0, 3) == Ok(8)
+//// }
 //// ```
 
 module bit
@@ -36,9 +40,13 @@ external _Bit from erlang "erlang" {
 /// Keep the bit positions set in both integers.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bit
 ///
-/// assert bit.and(6, 3) == 2
+/// main() {
+///   assert bit.and(6, 3) == 2
+/// }
 /// ```
 and(a: Int, b: Int) -> Int {
   _Bit.band(a, b)
@@ -47,9 +55,13 @@ and(a: Int, b: Int) -> Int {
 /// Keep the bit positions set in either integer.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bit
 ///
-/// assert bit.or(4, 2) == 6
+/// main() {
+///   assert bit.or(4, 2) == 6
+/// }
 /// ```
 or(a: Int, b: Int) -> Int {
   _Bit.bor(a, b)
@@ -58,9 +70,13 @@ or(a: Int, b: Int) -> Int {
 /// Keep the bit positions set in exactly one integer.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bit
 ///
-/// assert bit.xor(6, 3) == 5
+/// main() {
+///   assert bit.xor(6, 3) == 5
+/// }
 /// ```
 xor(a: Int, b: Int) -> Int {
   _Bit.bxor(a, b)
@@ -69,9 +85,13 @@ xor(a: Int, b: Int) -> Int {
 /// Complement the integer's bits using Erlang integer bit semantics.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bit
 ///
-/// assert bit.not(0) == -1
+/// main() {
+///   assert bit.not(0) == -1
+/// }
 /// ```
 not(value: Int) -> Int {
   _Bit.bnot(value)
@@ -80,9 +100,13 @@ not(value: Int) -> Int {
 /// Shift left by a nonnegative count, or return NegativeCount.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bit
 ///
-/// assert bit.shift_left(1, 3) == Ok(8)
+/// main() {
+///   assert bit.shift_left(1, 3) == Ok(8)
+/// }
 /// ```
 shift_left(value: Int, count: Int) -> Result(Int, BitError) {
   match count < 0 {
@@ -94,9 +118,13 @@ shift_left(value: Int, count: Int) -> Result(Int, BitError) {
 /// Arithmetic-shift right by a nonnegative count, preserving the sign.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bit
 ///
-/// assert bit.shift_right(-8, 1) == Ok(-4)
+/// main() {
+///   assert bit.shift_right(-8, 1) == Ok(-4)
+/// }
 /// ```
 shift_right(value: Int, count: Int) -> Result(Int, BitError) {
   match count < 0 {
@@ -117,9 +145,13 @@ _mask(position: Int) -> Result(Int, BitError) {
 /// Check a zero-based bit position. Negative positions return NegativePosition.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bit
 ///
-/// assert bit.is_set(8, 3) == Ok(True)
+/// main() {
+///   assert bit.is_set(8, 3) == Ok(True)
+/// }
 /// ```
 is_set(value: Int, position: Int) -> Result(Bool, BitError) {
   let mask = _mask(position)?
@@ -129,9 +161,13 @@ is_set(value: Int, position: Int) -> Result(Bool, BitError) {
 /// Switch on one zero-based bit, returning a new integer.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bit
 ///
-/// assert bit.set(0, 3) == Ok(8)
+/// main() {
+///   assert bit.set(0, 3) == Ok(8)
+/// }
 /// ```
 set(value: Int, position: Int) -> Result(Int, BitError) {
   let mask = _mask(position)?
@@ -141,9 +177,13 @@ set(value: Int, position: Int) -> Result(Int, BitError) {
 /// Switch off one zero-based bit, returning a new integer.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bit
 ///
-/// assert bit.clear(10, 1) == Ok(8)
+/// main() {
+///   assert bit.clear(10, 1) == Ok(8)
+/// }
 /// ```
 clear(value: Int, position: Int) -> Result(Int, BitError) {
   let mask = _mask(position)?

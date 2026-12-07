@@ -7,8 +7,14 @@
 //// component escaping keeps plus signs literal and escapes reserved characters.
 ////
 //// ```pooka
-//// let assert Ok(address) = uri.parse("https://example.com/tea?q=oak")
-//// assert address.host == Some("example.com")
+//// module main
+////
+//// import pooka/uri
+////
+//// main() {
+////   let assert Ok(address) = uri.parse("https://example.com/tea?q=oak")
+////   assert address.host == Some("example.com")
+//// }
 //// ```
 
 module uri
@@ -29,10 +35,14 @@ class Uri(
   /// Recompose without normalization. Invalid component combinations return Error.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/uri
   ///
-  /// let assert Ok(address) = uri.parse("https://example.org/owls?q=oak")
-  /// assert address.to_string() == Ok("https://example.org/owls?q=oak")
+  /// main() {
+  ///   let assert Ok(address) = uri.parse("https://example.org/owls?q=oak")
+  ///   assert address.to_string() == Ok("https://example.org/owls?q=oak")
+  /// }
   /// ```
   to_string() -> Result(String, UriError) {
     match _Uri.uri_recompose(
@@ -86,12 +96,16 @@ external _Uri from erlang "pooka_stdlib_ffi" {
 /// Parse an absolute URI or a relative reference, preserving encoded components.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/uri
 ///
-/// let assert Ok(address) = uri.parse("/owls?page=2")
-/// assert address.scheme == None
-/// assert address.path == "/owls"
-/// assert address.query == Some("page=2")
+/// main() {
+///   let assert Ok(address) = uri.parse("/owls?page=2")
+///   assert address.scheme == None
+///   assert address.path == "/owls"
+///   assert address.query == Some("page=2")
+/// }
 /// ```
 parse(text: String) -> Result(Uri, UriError) {
   match _Uri.uri_parse(text, Uri) {
@@ -103,7 +117,13 @@ parse(text: String) -> Result(Uri, UriError) {
 /// Escape one UTF-8 component, leaving only RFC 3986 unreserved characters.
 ///
 /// ```pooka
-/// assert uri.percent_encode("a +") == "a%20%2B"
+/// module main
+///
+/// import pooka/uri
+///
+/// main() {
+///   assert uri.percent_encode("a +") == "a%20%2B"
+/// }
 /// ```
 percent_encode(text: String) -> String {
   _Uri.uri_encode(text)
@@ -112,11 +132,15 @@ percent_encode(text: String) -> String {
 /// Decode percent escapes as UTF-8. Plus stays plus outside query strings.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/uri
 ///
-/// assert uri.percent_decode("a%2Bb") == Ok("a+b")
-/// assert uri.percent_decode("a+b") == Ok("a+b")
-/// let assert Error(_) = uri.percent_decode("%zz")
+/// main() {
+///   assert uri.percent_decode("a%2Bb") == Ok("a+b")
+///   assert uri.percent_decode("a+b") == Ok("a+b")
+///   let assert Error(_) = uri.percent_decode("%zz")
+/// }
 /// ```
 percent_decode(text: String) -> Result(String, UriError) {
   match _Uri.uri_decode(text) {
@@ -128,9 +152,13 @@ percent_decode(text: String) -> Result(String, UriError) {
 /// Form-encode ordered key/value pairs. Duplicate keys are preserved.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/uri
 ///
-/// assert uri.compose_query([#("q", "oak & ash")]) == "q=oak+%26+ash"
+/// main() {
+///   assert uri.compose_query([#("q", "oak & ash")]) == "q=oak+%26+ash"
+/// }
 /// ```
 compose_query(pairs: List(#(String, String))) -> String {
   _Uri.uri_query_encode(pairs)
@@ -139,9 +167,13 @@ compose_query(pairs: List(#(String, String))) -> String {
 /// Decode form fields in order. Bare keys have empty values; plus means space.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/uri
 ///
-/// assert uri.dissect_query("tag=oak&tag=ash&empty") == Ok([#("tag", "oak"), #("tag", "ash"), #("empty", "")])
+/// main() {
+///   assert uri.dissect_query("tag=oak&tag=ash&empty") == Ok([#("tag", "oak"), #("tag", "ash"), #("empty", "")])
+/// }
 /// ```
 dissect_query(text: String) -> Result(List(#(String, String)), UriError) {
   match _Uri.uri_query_decode(text) {

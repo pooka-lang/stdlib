@@ -13,13 +13,17 @@
 //// last byte were filled with zero bits.
 ////
 //// ```pooka
+//// module main
+////
 //// import pooka/bit_array
 //// import pooka/encoding
 ////
-//// let bytes = bit_array.from_string("hi!")
-//// assert encoding.to_hex(bytes) == "686921"
-//// assert encoding.to_base64(bytes) == "aGkh"
-//// assert encoding.from_base64("aGkh") == Ok(bytes)
+//// main() {
+////   let bytes = bit_array.from_string("hi!")
+////   assert encoding.to_hex(bytes) == "686921"
+////   assert encoding.to_base64(bytes) == "aGkh"
+////   assert encoding.from_base64("aGkh") == Ok(bytes)
+//// }
 //// ```
 
 module encoding
@@ -45,10 +49,14 @@ external _Codec from erlang "pooka_stdlib_ffi" {
 /// Two lower-case hexadecimal digits per byte.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/encoding
 ///
-/// assert encoding.to_hex(<<0, 15, 255>>) == "000fff"
-/// assert encoding.to_hex(<<>>) == ""
+/// main() {
+///   assert encoding.to_hex(<<0, 15, 255>>) == "000fff"
+///   assert encoding.to_hex(<<>>) == ""
+/// }
 /// ```
 to_hex(bytes: BitArray) -> String {
   _Codec.encoding_hex_encode(bytes)
@@ -57,11 +65,15 @@ to_hex(bytes: BitArray) -> String {
 /// Read hexadecimal digits, in either case, two per byte.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/encoding
 ///
-/// assert encoding.from_hex("000fFF") == Ok(<<0, 15, 255>>)
-/// assert encoding.from_hex("abc") == Error(encoding.EncodingError.InvalidHex)
-/// assert encoding.from_hex("zz") == Error(encoding.EncodingError.InvalidHex)
+/// main() {
+///   assert encoding.from_hex("000fFF") == Ok(<<0, 15, 255>>)
+///   assert encoding.from_hex("abc") == Error(encoding.EncodingError.InvalidHex)
+///   assert encoding.from_hex("zz") == Error(encoding.EncodingError.InvalidHex)
+/// }
 /// ```
 from_hex(text: String) -> Result(BitArray, EncodingError) {
   match _Codec.encoding_hex_decode(text) {
@@ -74,10 +86,14 @@ from_hex(text: String) -> Result(BitArray, EncodingError) {
 /// four characters.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/encoding
 ///
-/// assert encoding.to_base64(<<"hi":utf8>>) == "aGk="
-/// assert encoding.to_base64(<<251, 255>>) == "+/8="
+/// main() {
+///   assert encoding.to_base64(<<"hi":utf8>>) == "aGk="
+///   assert encoding.to_base64(<<251, 255>>) == "+/8="
+/// }
 /// ```
 to_base64(bytes: BitArray) -> String {
   _Codec.encoding_base64_encode(bytes, False, True)
@@ -87,12 +103,16 @@ to_base64(bytes: BitArray) -> String {
 /// from the URL-safe alphabet and non-zero spare bits are all refused.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/encoding
 ///
-/// assert encoding.from_base64("aGk=") == Ok(<<"hi":utf8>>)
-/// assert encoding.from_base64("aGk") == Error(encoding.EncodingError.InvalidBase64)
-/// // The same bytes with different spare bits: not canonical.
-/// assert encoding.from_base64("aGl=") == Error(encoding.EncodingError.InvalidBase64)
+/// main() {
+///   assert encoding.from_base64("aGk=") == Ok(<<"hi":utf8>>)
+///   assert encoding.from_base64("aGk") == Error(encoding.EncodingError.InvalidBase64)
+///   // The same bytes with different spare bits: not canonical.
+///   assert encoding.from_base64("aGl=") == Error(encoding.EncodingError.InvalidBase64)
+/// }
 /// ```
 from_base64(text: String) -> Result(BitArray, EncodingError) {
   _strict(text, False, fn(bytes) { to_base64(bytes) == text })
@@ -103,10 +123,14 @@ from_base64(text: String) -> Result(BitArray, EncodingError) {
 /// name unchanged.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/encoding
 ///
-/// assert encoding.to_base64_url(<<251, 255>>) == "-_8"
-/// assert encoding.to_base64_url(<<"hi":utf8>>) == "aGk"
+/// main() {
+///   assert encoding.to_base64_url(<<251, 255>>) == "-_8"
+///   assert encoding.to_base64_url(<<"hi":utf8>>) == "aGk"
+/// }
 /// ```
 to_base64_url(bytes: BitArray) -> String {
   _Codec.encoding_base64_encode(bytes, True, False)
@@ -115,11 +139,15 @@ to_base64_url(bytes: BitArray) -> String {
 /// Read URL-safe Base64, with or without its `=` padding.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/encoding
 ///
-/// assert encoding.from_base64_url("-_8") == Ok(<<251, 255>>)
-/// assert encoding.from_base64_url("-_8=") == Ok(<<251, 255>>)
-/// assert encoding.from_base64_url("+/8=") == Error(encoding.EncodingError.InvalidBase64)
+/// main() {
+///   assert encoding.from_base64_url("-_8") == Ok(<<251, 255>>)
+///   assert encoding.from_base64_url("-_8=") == Ok(<<251, 255>>)
+///   assert encoding.from_base64_url("+/8=") == Error(encoding.EncodingError.InvalidBase64)
+/// }
 /// ```
 from_base64_url(text: String) -> Result(BitArray, EncodingError) {
   _strict(text, True, fn(bytes) {

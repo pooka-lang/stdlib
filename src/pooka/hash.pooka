@@ -8,10 +8,14 @@
 //// that proves who wrote a message, use `crypto.hmac`.
 ////
 //// ```pooka
+//// module main
+////
 //// import pooka/bit_array
 //// import pooka/hash
 ////
-//// assert bit_array.byte_size(hash.sha256(bit_array.from_string("hello"))) == 32
+//// main() {
+////   assert bit_array.byte_size(hash.sha256(bit_array.from_string("hello"))) == 32
+//// }
 //// ```
 
 module hash
@@ -25,10 +29,14 @@ external _Digest from erlang "pooka_stdlib_ffi" {
 /// Compute a 256-bit SHA-256 digest. The result contains raw digest bytes.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bit_array
 /// import pooka/hash
 ///
-/// assert bit_array.byte_size(hash.sha256(bit_array.from_string("hello"))) == 32
+/// main() {
+///   assert bit_array.byte_size(hash.sha256(bit_array.from_string("hello"))) == 32
+/// }
 /// ```
 sha256(data: BitArray) -> BitArray {
   _Digest.hash_sha256(data)
@@ -37,10 +45,14 @@ sha256(data: BitArray) -> BitArray {
 /// Compute a 384-bit SHA-384 digest: forty-eight raw bytes.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bit_array
 /// import pooka/hash
 ///
-/// assert bit_array.byte_size(hash.sha384(bit_array.from_string("hello"))) == 48
+/// main() {
+///   assert bit_array.byte_size(hash.sha384(bit_array.from_string("hello"))) == 48
+/// }
 /// ```
 sha384(data: BitArray) -> BitArray {
   _Digest.hash_digest("sha384", data)
@@ -49,10 +61,14 @@ sha384(data: BitArray) -> BitArray {
 /// Compute a 512-bit SHA-512 digest: sixty-four raw bytes.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bit_array
 /// import pooka/hash
 ///
-/// assert bit_array.byte_size(hash.sha512(bit_array.from_string("hello"))) == 64
+/// main() {
+///   assert bit_array.byte_size(hash.sha512(bit_array.from_string("hello"))) == 64
+/// }
 /// ```
 sha512(data: BitArray) -> BitArray {
   _Digest.hash_digest("sha512", data)
@@ -65,12 +81,16 @@ sha512(data: BitArray) -> BitArray {
 /// never to protect against a forger.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bit_array
 /// import pooka/encoding
 /// import pooka/hash
 ///
-/// let digest = hash.sha1(bit_array.from_string("abc"))
-/// assert encoding.to_hex(digest) == "a9993e364706816aba3e25717850c26c9cd0d89d"
+/// main() {
+///   let digest = hash.sha1(bit_array.from_string("abc"))
+///   assert encoding.to_hex(digest) == "a9993e364706816aba3e25717850c26c9cd0d89d"
+/// }
 /// ```
 sha1(data: BitArray) -> BitArray {
   _Digest.hash_digest("sha", data)

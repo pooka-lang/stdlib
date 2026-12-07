@@ -7,9 +7,13 @@
 //// rejected, and timestamp arithmetic returns new values.
 ////
 //// ```pooka
+//// module main
+////
 //// import pooka/time
 ////
-//// assert time.seconds(2).as_milliseconds() == 2000
+//// main() {
+////   assert time.seconds(2).as_milliseconds() == 2000
+//// }
 //// ```
 
 module time
@@ -35,9 +39,13 @@ class Duration(milliseconds: Int) {
   /// Convert stored milliseconds to floating-point seconds.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/time
   ///
-  /// assert time.milliseconds(1500).as_seconds() == 1.5
+  /// main() {
+  ///   assert time.milliseconds(1500).as_seconds() == 1.5
+  /// }
   /// ```
   as_seconds() -> Float {
     _Clock.int_float(milliseconds) / 1000.0
@@ -46,9 +54,13 @@ class Duration(milliseconds: Int) {
   /// Read the exact stored integer milliseconds.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/time
   ///
-  /// assert time.seconds(2).as_milliseconds() == 2000
+  /// main() {
+  ///   assert time.seconds(2).as_milliseconds() == 2000
+  /// }
   /// ```
   as_milliseconds() -> Int {
     milliseconds
@@ -61,9 +73,13 @@ class Timestamp(milliseconds: Int) {
   /// Return a timestamp moved forward by the duration.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/time
   ///
-  /// assert time.Timestamp(1000).add(time.milliseconds(25)).milliseconds == 1025
+  /// main() {
+  ///   assert time.Timestamp(1000).add(time.milliseconds(25)).milliseconds == 1025
+  /// }
   /// ```
   add(duration: Duration) -> Timestamp {
     Timestamp(milliseconds + duration.milliseconds)
@@ -72,9 +88,13 @@ class Timestamp(milliseconds: Int) {
   /// Return a timestamp moved backward by the duration.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/time
   ///
-  /// assert time.Timestamp(1000).subtract(time.milliseconds(25)).milliseconds == 975
+  /// main() {
+  ///   assert time.Timestamp(1000).subtract(time.milliseconds(25)).milliseconds == 975
+  /// }
   /// ```
   subtract(duration: Duration) -> Timestamp {
     Timestamp(milliseconds - duration.milliseconds)
@@ -96,10 +116,15 @@ class Instant {
   /// order.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/time
   ///
-  /// let start = time.monotonic_now()
-  /// let elapsed = start.duration_until(time.monotonic_now())
+  /// main() {
+  ///   let start = time.monotonic_now()
+  ///   let elapsed = start.duration_until(time.monotonic_now())
+  ///   echo elapsed
+  /// }
   /// ```
   duration_until(end: Instant) -> Duration {
     Duration(end._ticks - _ticks)
@@ -110,9 +135,14 @@ class Instant {
 /// measurements.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/time
 ///
-/// let timestamp = time.now()
+/// main() {
+///   let timestamp = time.now()
+///   echo timestamp
+/// }
 /// ```
 now() -> Timestamp {
   Timestamp(_Clock.wall_time())
@@ -121,9 +151,14 @@ now() -> Timestamp {
 /// Read a monotonic instant for measuring elapsed time.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/time
 ///
-/// let started = time.monotonic_now()
+/// main() {
+///   let started = time.monotonic_now()
+///   echo started
+/// }
 /// ```
 monotonic_now() -> Instant {
   Instant(_Clock.monotonic_time())
@@ -132,10 +167,15 @@ monotonic_now() -> Instant {
 /// Subtract two monotonic instants in start-to-end order.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/time
 ///
-/// let started = time.monotonic_now()
-/// let elapsed = time.duration_between(started, time.monotonic_now())
+/// main() {
+///   let started = time.monotonic_now()
+///   let elapsed = time.duration_between(started, time.monotonic_now())
+///   echo elapsed
+/// }
 /// ```
 duration_between(start: Instant, end: Instant) -> Duration {
   start.duration_until(end)
@@ -144,9 +184,13 @@ duration_between(start: Instant, end: Instant) -> Duration {
 /// Construct a duration by converting whole seconds to milliseconds.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/time
 ///
-/// assert time.seconds(2).as_milliseconds() == 2000
+/// main() {
+///   assert time.seconds(2).as_milliseconds() == 2000
+/// }
 /// ```
 seconds(value: Int) -> Duration {
   Duration(value * 1000)
@@ -155,9 +199,13 @@ seconds(value: Int) -> Duration {
 /// Construct a duration from integer milliseconds.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/time
 ///
-/// assert time.milliseconds(25).as_milliseconds() == 25
+/// main() {
+///   assert time.milliseconds(25).as_milliseconds() == 25
+/// }
 /// ```
 milliseconds(value: Int) -> Duration {
   Duration(value)
@@ -167,9 +215,13 @@ milliseconds(value: Int) -> Duration {
 /// durations.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/time
 ///
-/// assert time.sleep(time.milliseconds(0)) == Ok(Nil)
+/// main() {
+///   assert time.sleep(time.milliseconds(0)) == Ok(Nil)
+/// }
 /// ```
 sleep(duration: Duration) -> Result(Nil, TimeError) {
   match duration.milliseconds < 0 {

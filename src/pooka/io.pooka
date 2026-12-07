@@ -7,9 +7,13 @@
 //// read_char reads a Unicode code point; read_all preserves every received line.
 ////
 //// ```pooka
+//// module main
+////
 //// import pooka/io
 ////
-//// io.println("Good evening")
+//// main() {
+////   io.println("Good evening")
+//// }
 //// ```
 
 module io
@@ -48,9 +52,13 @@ _error(value: Result(a, String)) -> Result(a, IoError) {
 /// a write failure.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/io
 ///
-/// io.print("oak")
+/// main() {
+///   io.print("oak")
+/// }
 /// ```
 print(text: String) -> Nil {
   let _ = try_print(text)
@@ -60,9 +68,13 @@ print(text: String) -> Nil {
 /// Write text to stdout followed by a newline.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/io
 ///
-/// io.println("oak")
+/// main() {
+///   io.println("oak")
+/// }
 /// ```
 println(text: String) -> Nil {
   print(text + "\n")
@@ -87,9 +99,13 @@ try_print(text: String) -> Result(Nil, IoError) {
 /// Write a line to stdout and return any error from the output device.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/io
 ///
-/// let assert Ok(_) = io.try_println("oak")
+/// main() {
+///   let assert Ok(_) = io.try_println("oak")
+/// }
 /// ```
 try_println(text: String) -> Result(Nil, IoError) {
   try_print(text + "\n")
@@ -108,9 +124,14 @@ try_eprintln(text: String) -> Result(Nil, IoError) {
 /// Read one line with its terminator. EOF is Ok(None), not an empty line.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/io
 ///
-/// let assert Ok(line) = io.read_line()
+/// main() {
+///   let assert Ok(line) = io.read_line()
+///   echo line
+/// }
 /// ```
 read_line() -> Result(Option(String), IoError) {
   _error(_Stdio.io_read_line())
@@ -119,9 +140,14 @@ read_line() -> Result(Option(String), IoError) {
 /// Write the prompt before requesting a line. Preserve EOF and input errors.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/io
 ///
-/// let assert Ok(answer) = io.prompt("Name: ")
+/// main() {
+///   let assert Ok(answer) = io.prompt("Name: ")
+///   echo answer
+/// }
 /// ```
 prompt(text: String) -> Result(Option(String), IoError) {
   try_print(text)?
@@ -131,9 +157,14 @@ prompt(text: String) -> Result(Option(String), IoError) {
 /// Read one Unicode code point, returning None at EOF.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/io
 ///
-/// let assert Ok(character) = io.read_char()
+/// main() {
+///   let assert Ok(character) = io.read_char()
+///   echo character
+/// }
 /// ```
 read_char() -> Result(Option(String), IoError) {
   _error(_Stdio.io_read_char())
@@ -143,9 +174,14 @@ read_char() -> Result(Option(String), IoError) {
 /// string.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/io
 ///
-/// let assert Ok(text) = io.read_all()
+/// main() {
+///   let assert Ok(text) = io.read_all()
+///   echo text
+/// }
 /// ```
 read_all() -> Result(String, IoError) {
   _read_all([])
@@ -163,9 +199,13 @@ _read_all(acc: List(String)) -> Result(String, IoError) {
 /// Issue an ordered empty write to the output device.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/io
 ///
-/// let assert Ok(_) = io.flush()
+/// main() {
+///   let assert Ok(_) = io.flush()
+/// }
 /// ```
 flush() -> Result(Nil, IoError) {
   _error(_Stdio.io_flush())
@@ -174,9 +214,14 @@ flush() -> Result(Nil, IoError) {
 /// Ask whether stdout is attached to a terminal.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/io
 ///
-/// let terminal = io.is_terminal()
+/// main() {
+///   let terminal = io.is_terminal()
+///   echo terminal
+/// }
 /// ```
 is_terminal() -> Bool {
   _Stdio.io_is_terminal(False)
@@ -185,9 +230,14 @@ is_terminal() -> Bool {
 /// Ask whether standard_error is attached to a terminal.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/io
 ///
-/// let terminal = io.is_error_terminal()
+/// main() {
+///   let terminal = io.is_error_terminal()
+///   echo terminal
+/// }
 /// ```
 is_error_terminal() -> Bool {
   _Stdio.io_is_terminal(True)
@@ -197,9 +247,14 @@ is_error_terminal() -> Bool {
 /// output goes to a file, a pipe or anything else without a width.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/io
 ///
-/// let width = io.columns()
+/// main() {
+///   let width = io.columns()
+///   echo width
+/// }
 /// ```
 columns() -> Option(Int) {
   _Stdio.io_size(False)
@@ -209,9 +264,14 @@ columns() -> Option(Int) {
 /// output is not a terminal.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/io
 ///
-/// let height = io.rows()
+/// main() {
+///   let height = io.rows()
+///   echo height
+/// }
 /// ```
 rows() -> Option(Int) {
   _Stdio.io_size(True)

@@ -8,9 +8,13 @@
 //// encoding layout matters.
 ////
 //// ```pooka
+//// module main
+////
 //// import pooka/string
 ////
-//// assert string.slice("🐇oak", 1, 2) == "oa"
+//// main() {
+////   assert string.slice("🐇oak", 1, 2) == "oa"
+//// }
 //// ```
 
 module string
@@ -59,9 +63,13 @@ external _Text from erlang "pooka_stdlib_ffi" {
 /// Count Unicode code points, including combining marks as their own points.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/string
 ///
-/// assert string.length("🐇oak") == 4
+/// main() {
+///   assert string.length("🐇oak") == 4
+/// }
 /// ```
 length(text: String) -> Int {
   text
@@ -72,9 +80,13 @@ length(text: String) -> Int {
 /// Ask whether the string contains no bytes and no code points.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/string
 ///
-/// assert string.is_empty("")
+/// main() {
+///   assert string.is_empty("")
+/// }
 /// ```
 is_empty(text: String) -> Bool {
   text == ""
@@ -83,9 +95,13 @@ is_empty(text: String) -> Bool {
 /// Append the second UTF-8 string to the first.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/string
 ///
-/// assert string.concat("oak", "leaf") == "oakleaf"
+/// main() {
+///   assert string.concat("oak", "leaf") == "oakleaf"
+/// }
 /// ```
 concat(left: String, right: String) -> String {
   _Text.string_concat(left, right)
@@ -94,9 +110,13 @@ concat(left: String, right: String) -> String {
 /// Place the separator between strings, without adding one at either end.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/string
 ///
-/// assert string.join(["oak", "pine"], ", ") == "oak, pine"
+/// main() {
+///   assert string.join(["oak", "pine"], ", ") == "oak, pine"
+/// }
 /// ```
 join(parts: List(String), separator: String) -> String {
   _Text.string_join(parts, separator)
@@ -106,9 +126,13 @@ join(parts: List(String), separator: String) -> String {
 /// points.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/string
 ///
-/// assert string.split("oak:pine", ":") == ["oak", "pine"]
+/// main() {
+///   assert string.split("oak:pine", ":") == ["oak", "pine"]
+/// }
 /// ```
 split(text: String, separator: String) -> List(String) {
   _Text.string_split(text, separator)
@@ -117,9 +141,13 @@ split(text: String, separator: String) -> List(String) {
 /// Test for a substring. Every string contains the empty string.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/string
 ///
-/// assert string.contains("oakleaf", "leaf")
+/// main() {
+///   assert string.contains("oakleaf", "leaf")
+/// }
 /// ```
 contains(text: String, needle: String) -> Bool {
   _Text.string_contains(text, needle)
@@ -128,9 +156,13 @@ contains(text: String, needle: String) -> Bool {
 /// Check the beginning of the string without changing it.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/string
 ///
-/// assert string.starts_with("oakleaf", "oak")
+/// main() {
+///   assert string.starts_with("oakleaf", "oak")
+/// }
 /// ```
 starts_with(text: String, prefix: String) -> Bool {
   _Text.string_starts(text, prefix)
@@ -139,9 +171,13 @@ starts_with(text: String, prefix: String) -> Bool {
 /// Check the end of the string without changing it.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/string
 ///
-/// assert string.ends_with("oakleaf", "leaf")
+/// main() {
+///   assert string.ends_with("oakleaf", "leaf")
+/// }
 /// ```
 ends_with(text: String, suffix: String) -> Bool {
   _Text.string_ends(text, suffix)
@@ -151,9 +187,13 @@ ends_with(text: String, suffix: String) -> Bool {
 /// text unchanged.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/string
 ///
-/// assert string.replace("oak oak", "oak", "pine") == "pine pine"
+/// main() {
+///   assert string.replace("oak oak", "oak", "pine") == "pine pine"
+/// }
 /// ```
 replace(text: String, old: String, replacement: String) -> String {
   _Text.string_replace(text, old, replacement)
@@ -162,9 +202,13 @@ replace(text: String, old: String, replacement: String) -> String {
 /// Remove supported Unicode whitespace from both ends.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/string
 ///
-/// assert string.trim("  oak  ") == "oak"
+/// main() {
+///   assert string.trim("  oak  ") == "oak"
+/// }
 /// ```
 trim(text: String) -> String {
   _Text.string_trim(text, 0)
@@ -173,9 +217,13 @@ trim(text: String) -> String {
 /// Remove supported Unicode whitespace from the beginning only.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/string
 ///
-/// assert string.trim_start("  oak ") == "oak "
+/// main() {
+///   assert string.trim_start("  oak ") == "oak "
+/// }
 /// ```
 trim_start(text: String) -> String {
   _Text.string_trim(text, 1)
@@ -184,9 +232,13 @@ trim_start(text: String) -> String {
 /// Remove supported Unicode whitespace from the end only.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/string
 ///
-/// assert string.trim_end(" oak  ") == " oak"
+/// main() {
+///   assert string.trim_end(" oak  ") == " oak"
+/// }
 /// ```
 trim_end(text: String) -> String {
   _Text.string_trim(text, 2)
@@ -195,9 +247,13 @@ trim_end(text: String) -> String {
 /// Apply the runtime's Unicode uppercase conversion.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/string
 ///
-/// assert string.uppercase("oak") == "OAK"
+/// main() {
+///   assert string.uppercase("oak") == "OAK"
+/// }
 /// ```
 uppercase(text: String) -> String {
   _Text.string_upper(text)
@@ -206,9 +262,13 @@ uppercase(text: String) -> String {
 /// Apply the runtime's Unicode lowercase conversion.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/string
 ///
-/// assert string.lowercase("OAK") == "oak"
+/// main() {
+///   assert string.lowercase("OAK") == "oak"
+/// }
 /// ```
 lowercase(text: String) -> String {
   _Text.string_lower(text)
@@ -218,9 +278,13 @@ lowercase(text: String) -> String {
 /// follow list drop/take semantics.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/string
 ///
-/// assert string.slice("🐇oak", 1, 2) == "oa"
+/// main() {
+///   assert string.slice("🐇oak", 1, 2) == "oa"
+/// }
 /// ```
 slice(text: String, start: Int, count: Int) -> String {
   text
@@ -233,9 +297,13 @@ slice(text: String, start: Int, count: Int) -> String {
 /// Join count copies of the text. A nonpositive count produces an empty string.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/string
 ///
-/// assert string.repeat("ha", 3) == "hahaha"
+/// main() {
+///   assert string.repeat("ha", 3) == "hahaha"
+/// }
 /// ```
 repeat(text: String, count: Int) -> String {
   list.range(0, count)
@@ -246,9 +314,13 @@ repeat(text: String, count: Int) -> String {
 /// Expose the Unicode scalar values as integer code points.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/string
 ///
-/// assert string.to_list("A") == [65]
+/// main() {
+///   assert string.to_list("A") == [65]
+/// }
 /// ```
 to_list(text: String) -> List(Int) {
   _Text.string_points(text)
@@ -258,8 +330,13 @@ to_list(text: String) -> List(Int) {
 /// when absent. The empty separator splits before the first code point.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/string
-/// assert string.split_once("a:b:c", ":") == Some(#("a", "b:c"))
+///
+/// main() {
+///   assert string.split_once("a:b:c", ":") == Some(#("a", "b:c"))
+/// }
 /// ```
 split_once(text: String, separator: String) -> Option(#(String, String)) {
   match separator {
@@ -278,8 +355,13 @@ split_once(text: String, separator: String) -> Option(#(String, String)) {
 /// the original text; dropping past its end returns an empty string.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/string
-/// assert string.drop_start("α🐇oak", 2) == "oak"
+///
+/// main() {
+///   assert string.drop_start("α🐇oak", 2) == "oak"
+/// }
 /// ```
 drop_start(text: String, count: Int) -> String {
   match count <= 0 {
@@ -292,8 +374,13 @@ drop_start(text: String, count: Int) -> String {
 /// counts leave the text alone; an oversized count removes everything.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/string
-/// assert string.drop_end("oakα🐇", 2) == "oak"
+///
+/// main() {
+///   assert string.drop_end("oakα🐇", 2) == "oak"
+/// }
 /// ```
 drop_end(text: String, count: Int) -> String {
   match count <= 0 {
@@ -307,11 +394,15 @@ drop_end(text: String, count: Int) -> String {
 /// This comparison does not normalize text or apply locale-specific rules.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/string
 /// import pooka/order.{Order}
 ///
-/// assert string.compare("fig", "oak") == Order.Less
-/// assert string.compare("🐇", "🐇") == Order.Equal
+/// main() {
+///   assert string.compare("fig", "oak") == Order.Less
+///   assert string.compare("🐇", "🐇") == Order.Equal
+/// }
 /// ```
 compare(left: String, right: String) -> Order {
   order.from_int(_Text.string_compare(left, right))
@@ -320,7 +411,13 @@ compare(left: String, right: String) -> Order {
 /// Count encoded bytes rather than code points or visible characters.
 ///
 /// ```pooka
-/// assert string.byte_size("é") == 2
+/// module main
+///
+/// import pooka/string
+///
+/// main() {
+///   assert string.byte_size("é") == 2
+/// }
 /// ```
 byte_size(text: String) -> Int {
   _Text.string_byte_size(text)
@@ -329,7 +426,13 @@ byte_size(text: String) -> Int {
 /// Remove one matching prefix; otherwise leave the string alone.
 ///
 /// ```pooka
-/// assert string.remove_prefix("moonlight", "moon") == "light"
+/// module main
+///
+/// import pooka/string
+///
+/// main() {
+///   assert string.remove_prefix("moonlight", "moon") == "light"
+/// }
 /// ```
 remove_prefix(text: String, prefix: String) -> String {
   _Text.string_remove_prefix(text, prefix)
@@ -338,7 +441,13 @@ remove_prefix(text: String, prefix: String) -> String {
 /// Remove one matching suffix, including an empty suffix harmlessly.
 ///
 /// ```pooka
-/// assert string.remove_suffix("moonlight", "light") == "moon"
+/// module main
+///
+/// import pooka/string
+///
+/// main() {
+///   assert string.remove_suffix("moonlight", "light") == "moon"
+/// }
 /// ```
 remove_suffix(text: String, suffix: String) -> String {
   _Text.string_remove_suffix(text, suffix)
@@ -348,7 +457,13 @@ remove_suffix(text: String, suffix: String) -> String {
 /// An empty padding string or an already wide value stays unchanged.
 ///
 /// ```pooka
-/// assert string.pad_start("7", 4, "ab") == "aba7"
+/// module main
+///
+/// import pooka/string
+///
+/// main() {
+///   assert string.pad_start("7", 4, "ab") == "aba7"
+/// }
 /// ```
 pad_start(text: String, width: Int, padding: String) -> String {
   concat(_padding(width - length(text), padding), text)
@@ -357,7 +472,13 @@ pad_start(text: String, width: Int, padding: String) -> String {
 /// Pad the right edge using the same code point policy as pad_start.
 ///
 /// ```pooka
-/// assert string.pad_end("7", 4, "ab") == "7aba"
+/// module main
+///
+/// import pooka/string
+///
+/// main() {
+///   assert string.pad_end("7", 4, "ab") == "7aba"
+/// }
 /// ```
 pad_end(text: String, width: Int, padding: String) -> String {
   concat(text, _padding(width - length(text), padding))
@@ -381,7 +502,13 @@ _padding(count, padding) {
 /// No normalization is performed. Existing length and slice remain code-point APIs.
 ///
 /// ```pooka
-/// assert string.graphemes("é🐇") == ["é", "🐇"]
+/// module main
+///
+/// import pooka/string
+///
+/// main() {
+///   assert string.graphemes("é🐇") == ["é", "🐇"]
+/// }
 /// ```
 graphemes(text: String) -> List(String) {
   _Text.string_graphemes(text)
@@ -390,7 +517,13 @@ graphemes(text: String) -> List(String) {
 /// Count grapheme clusters, including a joined emoji as one cluster.
 ///
 /// ```pooka
-/// assert string.grapheme_length("é") == 1
+/// module main
+///
+/// import pooka/string
+///
+/// main() {
+///   assert string.grapheme_length("é") == 1
+/// }
 /// ```
 grapheme_length(text: String) -> Int {
   list.length(graphemes(text))
@@ -399,7 +532,13 @@ grapheme_length(text: String) -> Int {
 /// Slice at grapheme boundaries. Negative offsets clamp to zero, as slice does.
 ///
 /// ```pooka
-/// assert string.grapheme_slice("é🐇", 0, 1) == "é"
+/// module main
+///
+/// import pooka/string
+///
+/// main() {
+///   assert string.grapheme_slice("é🐇", 0, 1) == "é"
+/// }
 /// ```
 grapheme_slice(text: String, start: Int, count: Int) -> String {
   graphemes(text) |> list.drop(start) |> list.take(count) |> join("")
@@ -408,7 +547,13 @@ grapheme_slice(text: String, start: Int, count: Int) -> String {
 /// Reverse visible clusters while keeping each cluster's code points together.
 ///
 /// ```pooka
-/// assert string.reverse_graphemes("é🐇") == "🐇é"
+/// module main
+///
+/// import pooka/string
+///
+/// main() {
+///   assert string.reverse_graphemes("é🐇") == "🐇é"
+/// }
 /// ```
 reverse_graphemes(text: String) -> String {
   graphemes(text) |> list.reverse() |> join("")

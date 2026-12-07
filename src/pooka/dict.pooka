@@ -7,9 +7,13 @@
 //// duplicate input keys keep their last value.
 ////
 //// ```pooka
+//// module main
+////
 //// import pooka/dict
 ////
-//// assert dict.from_list([#("oak", 3)]).get("oak") == Some(3)
+//// main() {
+////   assert dict.from_list([#("oak", 3)]).get("oak") == Some(3)
+//// }
 //// ```
 
 module dict
@@ -54,9 +58,13 @@ class Dict(k, v) {
   /// Look up one key without treating absence as an exception.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/dict
   ///
-  /// assert dict.from_list([#("oak", 1)]).get("oak") == Some(1)
+  /// main() {
+  ///   assert dict.from_list([#("oak", 1)]).get("oak") == Some(1)
+  /// }
   /// ```
   get(key: k) -> Option(v) {
     _Storage.dict_get(_storage, key)
@@ -65,9 +73,13 @@ class Dict(k, v) {
   /// Return a dictionary with the key associated to the new value.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/dict
   ///
-  /// assert dict.empty().insert("oak", 2).get("oak") == Some(2)
+  /// main() {
+  ///   assert dict.empty().insert("oak", 2).get("oak") == Some(2)
+  /// }
   /// ```
   insert(key: k, value: v) -> Dict(k, v) {
     Dict(_Maps.put(key, value, _storage))
@@ -76,9 +88,13 @@ class Dict(k, v) {
   /// Return a dictionary without the key. Removing an absent key is harmless.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/dict
   ///
-  /// assert dict.from_list([#("oak", 1)]).delete("oak").is_empty()
+  /// main() {
+  ///   assert dict.from_list([#("oak", 1)]).delete("oak").is_empty()
+  /// }
   /// ```
   delete(key: k) -> Dict(k, v) {
     Dict(_Maps.remove(key, _storage))
@@ -87,9 +103,13 @@ class Dict(k, v) {
   /// Read a key or return the supplied fallback. An existing value is kept.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/dict
   ///
-  /// assert dict.empty().get_or("owl", 0) == 0
+  /// main() {
+  ///   assert dict.empty().get_or("owl", 0) == 0
+  /// }
   /// ```
   get_or(key: k, fallback: v) -> v {
     match _Storage.dict_get(_storage, key) {
@@ -103,9 +123,13 @@ class Dict(k, v) {
   /// The callback is called once, whether or not the key already exists.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/dict
   ///
-  /// assert dict.empty().upsert("owl", fn(_) { 1 }).get("owl") == Some(1)
+  /// main() {
+  ///   assert dict.empty().upsert("owl", fn(_) { 1 }).get("owl") == Some(1)
+  /// }
   /// ```
   upsert(key: k, change: fn(Option(v)) -> v) -> Dict(k, v) {
     insert(key, change(_Storage.dict_get(_storage, key)))
@@ -114,9 +138,13 @@ class Dict(k, v) {
   /// Check membership without exposing the stored value.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/dict
   ///
-  /// assert dict.from_list([#("oak", 1)]).has_key("oak")
+  /// main() {
+  ///   assert dict.from_list([#("oak", 1)]).has_key("oak")
+  /// }
   /// ```
   has_key(key: k) -> Bool {
     match _Storage.dict_get(_storage, key) {
@@ -128,9 +156,13 @@ class Dict(k, v) {
   /// Count distinct keys.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/dict
   ///
-  /// assert dict.from_list([#("oak", 1)]).size() == 1
+  /// main() {
+  ///   assert dict.from_list([#("oak", 1)]).size() == 1
+  /// }
   /// ```
   size() -> Int {
     _Erlang.map_size(_storage)
@@ -139,9 +171,13 @@ class Dict(k, v) {
   /// Ask whether no keys are stored.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/dict
   ///
-  /// assert dict.empty().is_empty()
+  /// main() {
+  ///   assert dict.empty().is_empty()
+  /// }
   /// ```
   is_empty() -> Bool {
     _Erlang.map_size(_storage) == 0
@@ -150,10 +186,14 @@ class Dict(k, v) {
   /// Enumerate keys in unspecified order.
   ///
   /// ```pooka
-  /// import pooka/dict
-  /// import pooka/internal/traversal as list
+  /// module main
   ///
-  /// assert list.contains(dict.from_list([#("oak", 1)]).keys(), "oak")
+  /// import pooka/dict
+  /// import pooka/list
+  ///
+  /// main() {
+  ///   assert list.contains(dict.from_list([#("oak", 1)]).keys(), "oak")
+  /// }
   /// ```
   keys() -> List(k) {
     list.map(_Maps.to_list(_storage), fn(pair) {
@@ -165,10 +205,14 @@ class Dict(k, v) {
   /// Enumerate stored values in unspecified order.
   ///
   /// ```pooka
-  /// import pooka/dict
-  /// import pooka/internal/traversal as list
+  /// module main
   ///
-  /// assert list.contains(dict.from_list([#("oak", 1)]).values(), 1)
+  /// import pooka/dict
+  /// import pooka/list
+  ///
+  /// main() {
+  ///   assert list.contains(dict.from_list([#("oak", 1)]).values(), 1)
+  /// }
   /// ```
   values() -> List(v) {
     list.map(_Maps.to_list(_storage), fn(pair) {
@@ -180,10 +224,14 @@ class Dict(k, v) {
   /// Enumerate key/value pairs in unspecified order.
   ///
   /// ```pooka
-  /// import pooka/dict
-  /// import pooka/internal/traversal as list
+  /// module main
   ///
-  /// assert list.contains(dict.from_list([#("oak", 1)]).to_list(), #("oak", 1))
+  /// import pooka/dict
+  /// import pooka/list
+  ///
+  /// main() {
+  ///   assert list.contains(dict.from_list([#("oak", 1)]).to_list(), #("oak", 1))
+  /// }
   /// ```
   to_list() -> List(#(k, v)) {
     _Maps.to_list(_storage)
@@ -192,9 +240,13 @@ class Dict(k, v) {
   /// Transform each value while retaining keys. The value type may change.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/dict
   ///
-  /// assert dict.from_list([#("oak", 1)]).map_values(fn(x) { x == 1 }).get("oak") == Some(True)
+  /// main() {
+  ///   assert dict.from_list([#("oak", 1)]).map_values(fn(x) { x == 1 }).get("oak") == Some(True)
+  /// }
   /// ```
   map_values(transform: fn(v) -> b) -> Dict(k, b) {
     _Maps.to_list(_storage)
@@ -208,9 +260,13 @@ class Dict(k, v) {
   /// Keep pairs whose key-and-value predicate returns True.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/dict
   ///
-  /// assert dict.from_list([#("oak", 1)]).filter(fn(_, value) { value > 1 }).is_empty()
+  /// main() {
+  ///   assert dict.from_list([#("oak", 1)]).filter(fn(_, value) { value > 1 }).is_empty()
+  /// }
   /// ```
   filter(keep: fn(k, v) -> Bool) -> Dict(k, v) {
     _Maps.to_list(_storage)
@@ -224,9 +280,13 @@ class Dict(k, v) {
   /// Fold with accumulator, key and value. Entry order is unspecified.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/dict
   ///
-  /// assert dict.from_list([#("oak", 2)]).fold(0, fn(acc, _, value) { acc + value }) == 2
+  /// main() {
+  ///   assert dict.from_list([#("oak", 2)]).fold(0, fn(acc, _, value) { acc + value }) == 2
+  /// }
   /// ```
   fold(initial: b, step: fn(b, k, v) -> b) -> b {
     list.fold(_Maps.to_list(_storage), initial, fn(acc, pair) {
@@ -238,9 +298,13 @@ class Dict(k, v) {
   /// Compare keys and values regardless of insertion order.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/dict
   ///
-  /// assert dict.from_list([#("oak", 1)]).equals(dict.from_list([#("oak", 1)]))
+  /// main() {
+  ///   assert dict.from_list([#("oak", 1)]).equals(dict.from_list([#("oak", 1)]))
+  /// }
   /// ```
   equals(right: Dict(k, v)) -> Bool {
     _storage == right._storage
@@ -249,9 +313,13 @@ class Dict(k, v) {
   /// Merge dictionaries, taking the right-hand value for a shared key.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/dict
   ///
-  /// assert dict.from_list([#("oak", 1)]).merge(dict.from_list([#("oak", 2)])).get("oak") == Some(2)
+  /// main() {
+  ///   assert dict.from_list([#("oak", 1)]).merge(dict.from_list([#("oak", 2)])).get("oak") == Some(2)
+  /// }
   /// ```
   merge(right: Dict(k, v)) -> Dict(k, v) {
     _Maps.to_list(_storage)
@@ -262,7 +330,13 @@ class Dict(k, v) {
   /// Merge both cabinets, asking the callback only for shared keys.
   ///
   /// ```pooka
-  /// assert dict.from_list([#("a", 1)]).combine(dict.from_list([#("a", 2)]), fn(_, a, b) { a + b }).get("a") == Some(3)
+  /// module main
+  ///
+  /// import pooka/dict
+  ///
+  /// main() {
+  ///   assert dict.from_list([#("a", 1)]).combine(dict.from_list([#("a", 2)]), fn(_, a, b) { a + b }).get("a") == Some(3)
+  /// }
   /// ```
   combine(right: Dict(k, v), resolve: fn(k, v, v) -> v) -> Dict(k, v) {
     list.fold(right.to_list(), Dict(_storage), fn(acc, pair) {
@@ -277,7 +351,13 @@ class Dict(k, v) {
   /// Keep only requested keys; missing and repeated keys are harmless.
   ///
   /// ```pooka
-  /// assert dict.from_list([#("a", 1)]).take(["a", "missing"]).size() == 1
+  /// module main
+  ///
+  /// import pooka/dict
+  ///
+  /// main() {
+  ///   assert dict.from_list([#("a", 1)]).take(["a", "missing"]).size() == 1
+  /// }
   /// ```
   take(keys: List(k)) -> Dict(k, v) {
     list.fold(keys, empty(), fn(acc, key) {
@@ -291,7 +371,13 @@ class Dict(k, v) {
   /// Remove requested keys, leaving the original dictionary intact.
   ///
   /// ```pooka
-  /// assert dict.from_list([#("a", 1)]).drop(["a"]).is_empty()
+  /// module main
+  ///
+  /// import pooka/dict
+  ///
+  /// main() {
+  ///   assert dict.from_list([#("a", 1)]).drop(["a"]).is_empty()
+  /// }
   /// ```
   drop(keys: List(k)) -> Dict(k, v) {
     list.fold(keys, Dict(_storage), fn(acc, key) { acc.delete(key) })
@@ -300,7 +386,13 @@ class Dict(k, v) {
   /// Visit every pair once. Dictionary iteration order is unspecified.
   ///
   /// ```pooka
-  /// dict.from_list([#("a", 1)]).each(fn(_, value) { assert value == 1 })
+  /// module main
+  ///
+  /// import pooka/dict
+  ///
+  /// main() {
+  ///   dict.from_list([#("a", 1)]).each(fn(_, value) { assert value == 1 })
+  /// }
   /// ```
   each(visit: fn(k, v) -> Nil) -> Nil {
     list.each(to_list(), fn(pair) {
@@ -313,9 +405,13 @@ class Dict(k, v) {
 /// Open an empty typed dictionary.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/dict
 ///
-/// assert dict.empty().is_empty()
+/// main() {
+///   assert dict.empty().is_empty()
+/// }
 /// ```
 empty() -> Dict(k, v) {
   Dict(_Storage.dict_new())
@@ -324,9 +420,13 @@ empty() -> Dict(k, v) {
 /// Build a dictionary from pairs. For repeated keys, the last pair wins.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/dict
 ///
-/// assert dict.from_list([#("oak", 1), #("oak", 2)]).get("oak") == Some(2)
+/// main() {
+///   assert dict.from_list([#("oak", 1), #("oak", 2)]).get("oak") == Some(2)
+/// }
 /// ```
 from_list(pairs: List(#(k, v))) -> Dict(k, v) {
   Dict(_Maps.from_list(pairs))
