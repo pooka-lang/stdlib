@@ -15,13 +15,17 @@
 //// text.
 ////
 //// ```pooka
+//// module main
+////
 //// import pooka/bit_array
 //// import pooka/crypto
 ////
-//// let key = crypto.random_bytes(32)
-//// let message = bit_array.from_string("order 17 paid")
-//// let signature = crypto.hmac(crypto.Algorithm.Sha256, key, message)
-//// assert crypto.equal(signature, crypto.hmac(crypto.Algorithm.Sha256, key, message))
+//// main() {
+////   let key = crypto.random_bytes(32)
+////   let message = bit_array.from_string("order 17 paid")
+////   let signature = crypto.hmac(crypto.Algorithm.Sha256, key, message)
+////   assert crypto.equal(signature, crypto.hmac(crypto.Algorithm.Sha256, key, message))
+//// }
 //// ```
 
 module crypto
@@ -61,12 +65,16 @@ external _Crypto from erlang "pooka_stdlib_ffi" {
 /// generator. A count below one gives an empty bit array.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bit_array
 /// import pooka/crypto
 ///
-/// assert bit_array.byte_size(crypto.random_bytes(16)) == 16
-/// assert crypto.random_bytes(16) != crypto.random_bytes(16)
-/// assert crypto.random_bytes(0) == <<>>
+/// main() {
+///   assert bit_array.byte_size(crypto.random_bytes(16)) == 16
+///   assert crypto.random_bytes(16) != crypto.random_bytes(16)
+///   assert crypto.random_bytes(0) == <<>>
+/// }
 /// ```
 random_bytes(count: Int) -> BitArray {
   match count > 0 {
@@ -82,17 +90,21 @@ random_bytes(count: Int) -> BitArray {
 /// Check a signature you were given with `equal`, never with `==`.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bit_array
 /// import pooka/crypto
 /// import pooka/encoding
 ///
-/// let signature = crypto.hmac(
-///   crypto.Algorithm.Sha256,
-///   bit_array.from_string("Jefe"),
-///   bit_array.from_string("what do ya want for nothing?"),
-/// )
-/// assert encoding.to_hex(signature)
-///   == "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"
+/// main() {
+///   let signature = crypto.hmac(
+///     crypto.Algorithm.Sha256,
+///     bit_array.from_string("Jefe"),
+///     bit_array.from_string("what do ya want for nothing?"),
+///   )
+///   assert encoding.to_hex(signature)
+///     == "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"
+/// }
 /// ```
 hmac(algorithm: Algorithm, key: BitArray, data: BitArray) -> BitArray {
   _Crypto.crypto_hmac(_name(algorithm), key, data)
@@ -107,11 +119,15 @@ hmac(algorithm: Algorithm, key: BitArray, data: BitArray) -> BitArray {
 /// treated as secret; compare fixed-length values, such as digests.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/crypto
 ///
-/// assert crypto.equal(<<1, 2, 3>>, <<1, 2, 3>>)
-/// assert !crypto.equal(<<1, 2, 3>>, <<1, 2, 4>>)
-/// assert !crypto.equal(<<1, 2, 3>>, <<1, 2>>)
+/// main() {
+///   assert crypto.equal(<<1, 2, 3>>, <<1, 2, 3>>)
+///   assert !crypto.equal(<<1, 2, 3>>, <<1, 2, 4>>)
+///   assert !crypto.equal(<<1, 2, 3>>, <<1, 2>>)
+/// }
 /// ```
 equal(left: BitArray, right: BitArray) -> Bool {
   _Crypto.crypto_equal(left, right)
@@ -123,20 +139,24 @@ equal(left: BitArray, right: BitArray) -> Bool {
 /// 600,000. Give every password its own random salt of 16 bytes or more.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bit_array
 /// import pooka/crypto
 /// import pooka/encoding
 ///
-/// let assert Ok(key) = crypto.pbkdf2(
-///   crypto.Algorithm.Sha256,
-///   bit_array.from_string("password"),
-///   bit_array.from_string("salt"),
-///   4096,
-///   20,
-/// )
-/// assert encoding.to_hex(key) == "c5e478d59288c841aa530db6845c4c8d962893a0"
-/// assert crypto.pbkdf2(crypto.Algorithm.Sha256, <<>>, <<>>, 0, 32)
-///   == Error(crypto.CryptoError.InvalidIterations)
+/// main() {
+///   let assert Ok(key) = crypto.pbkdf2(
+///     crypto.Algorithm.Sha256,
+///     bit_array.from_string("password"),
+///     bit_array.from_string("salt"),
+///     4096,
+///     20,
+///   )
+///   assert encoding.to_hex(key) == "c5e478d59288c841aa530db6845c4c8d962893a0"
+///   assert crypto.pbkdf2(crypto.Algorithm.Sha256, <<>>, <<>>, 0, 32)
+///     == Error(crypto.CryptoError.InvalidIterations)
+/// }
 /// ```
 pbkdf2(
   algorithm: Algorithm,

@@ -7,9 +7,13 @@
 //// compares membership rather than the identity of captured storage closures.
 ////
 //// ```pooka
+//// module main
+////
 //// import pooka/set
 ////
-//// assert set.from_list([1, 1, 2]).size() == 2
+//// main() {
+////   assert set.from_list([1, 1, 2]).size() == 2
+//// }
 //// ```
 
 module set
@@ -30,10 +34,14 @@ class Set(a) {
   /// Enumerate members in unspecified order.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/list
   /// import pooka/set
   ///
-  /// assert list.contains(set.from_list([1, 2]).to_list(), 1)
+  /// main() {
+  ///   assert list.contains(set.from_list([1, 2]).to_list(), 1)
+  /// }
   /// ```
   to_list() -> List(a) {
     _values.keys()
@@ -42,9 +50,13 @@ class Set(a) {
   /// Return a set containing the value.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/set
   ///
-  /// assert set.empty().insert(1).contains(1)
+  /// main() {
+  ///   assert set.empty().insert(1).contains(1)
+  /// }
   /// ```
   insert(value: a) -> Set(a) {
     Set(_values.insert(value, Nil))
@@ -53,9 +65,13 @@ class Set(a) {
   /// Return a set without the value; absence is harmless.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/set
   ///
-  /// assert set.from_list([1]).delete(1).is_empty()
+  /// main() {
+  ///   assert set.from_list([1]).delete(1).is_empty()
+  /// }
   /// ```
   delete(value: a) -> Set(a) {
     Set(_values.delete(value))
@@ -64,9 +80,13 @@ class Set(a) {
   /// Check whether a value is a member.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/set
   ///
-  /// assert set.from_list([1, 2]).contains(2)
+  /// main() {
+  ///   assert set.from_list([1, 2]).contains(2)
+  /// }
   /// ```
   contains(value: a) -> Bool {
     _values.has_key(value)
@@ -75,9 +95,13 @@ class Set(a) {
   /// Count distinct members.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/set
   ///
-  /// assert set.from_list([1, 1, 2]).size() == 2
+  /// main() {
+  ///   assert set.from_list([1, 1, 2]).size() == 2
+  /// }
   /// ```
   size() -> Int {
     _values.size()
@@ -86,9 +110,13 @@ class Set(a) {
   /// Ask whether the set has no members.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/set
   ///
-  /// assert set.empty().is_empty()
+  /// main() {
+  ///   assert set.empty().is_empty()
+  /// }
   /// ```
   is_empty() -> Bool {
     _values.is_empty()
@@ -97,9 +125,13 @@ class Set(a) {
   /// Keep members present in either set.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/set
   ///
-  /// assert set.from_list([1]).union(set.from_list([2])).size() == 2
+  /// main() {
+  ///   assert set.from_list([1]).union(set.from_list([2])).size() == 2
+  /// }
   /// ```
   union(right: Set(a)) -> Set(a) {
     Set(_values.merge(right._values))
@@ -108,9 +140,13 @@ class Set(a) {
   /// Keep members present in both sets.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/set
   ///
-  /// assert set.from_list([1, 2]).intersection(set.from_list([2, 3])).equals(set.from_list([2]))
+  /// main() {
+  ///   assert set.from_list([1, 2]).intersection(set.from_list([2, 3])).equals(set.from_list([2]))
+  /// }
   /// ```
   intersection(right: Set(a)) -> Set(a) {
     Set(_values.filter(fn(key, _) { right.contains(key) }))
@@ -119,9 +155,13 @@ class Set(a) {
   /// Keep left-hand members absent from the right-hand set.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/set
   ///
-  /// assert set.from_list([1, 2]).difference(set.from_list([2])).equals(set.from_list([1]))
+  /// main() {
+  ///   assert set.from_list([1, 2]).difference(set.from_list([2])).equals(set.from_list([1]))
+  /// }
   /// ```
   difference(right: Set(a)) -> Set(a) {
     Set(_values.filter(fn(key, _) { !right.contains(key) }))
@@ -130,9 +170,13 @@ class Set(a) {
   /// Compare membership regardless of insertion order.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/set
   ///
-  /// assert set.from_list([1, 2]).equals(set.from_list([2, 1]))
+  /// main() {
+  ///   assert set.from_list([1, 2]).equals(set.from_list([2, 1]))
+  /// }
   /// ```
   equals(right: Set(a)) -> Bool {
     size() == right.size() && is_subset(right)
@@ -141,9 +185,13 @@ class Set(a) {
   /// Require every member of this set to belong to the right-hand set.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/set
   ///
-  /// assert set.from_list([1]).is_subset(set.from_list([1, 2]))
+  /// main() {
+  ///   assert set.from_list([1]).is_subset(set.from_list([1, 2]))
+  /// }
   /// ```
   is_subset(right: Set(a)) -> Bool {
     list.all(to_list(), fn(value) { right.contains(value) })
@@ -153,9 +201,13 @@ class Set(a) {
 /// Open an empty set.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/set
 ///
-/// assert set.empty().is_empty()
+/// main() {
+///   assert set.empty().is_empty()
+/// }
 /// ```
 empty() -> Set(a) {
   Set(dict.empty())
@@ -164,9 +216,13 @@ empty() -> Set(a) {
 /// Build membership from a list, forgetting repeated values.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/set
 ///
-/// assert set.from_list([1, 1, 2]).size() == 2
+/// main() {
+///   assert set.from_list([1, 1, 2]).size() == 2
+/// }
 /// ```
 from_list(values: List(a)) -> Set(a) {
   values

@@ -16,12 +16,16 @@
 //// | `to_http_date` | `Sun, 06 Dec 2026 20:39:41 GMT` | HTTP `Date`, `Expires`, cookies |
 ////
 //// ```pooka
+//// module main
+////
 //// import pooka/calendar
 //// import pooka/time
 ////
-//// let moment = calendar.from_timestamp(time.Timestamp(1796589581000))
-//// assert moment.to_iso8601() == "2026-12-06T20:39:41Z"
-//// assert moment.to_http_date() == "Sun, 06 Dec 2026 20:39:41 GMT"
+//// main() {
+////   let moment = calendar.from_timestamp(time.Timestamp(1796589581000))
+////   assert moment.to_iso8601() == "2026-12-06T20:39:41Z"
+////   assert moment.to_http_date() == "Sun, 06 Dec 2026 20:39:41 GMT"
+//// }
 //// ```
 
 module calendar
@@ -64,10 +68,14 @@ class DateTime(
   /// The same moment as a timestamp.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/calendar
   ///
-  /// let assert Ok(epoch) = calendar.date_time(1970, 1, 1, 0, 0, 0, 0)
-  /// assert epoch.to_timestamp().milliseconds == 0
+  /// main() {
+  ///   let assert Ok(epoch) = calendar.date_time(1970, 1, 1, 0, 0, 0, 0)
+  ///   assert epoch.to_timestamp().milliseconds == 0
+  /// }
   /// ```
   to_timestamp() -> time.Timestamp {
     let days = _days_from_civil(year, month, day)
@@ -79,10 +87,14 @@ class DateTime(
   /// The day of the week.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/calendar
   ///
-  /// let assert Ok(day) = calendar.date_time(2026, 12, 6, 12, 0, 0, 0)
-  /// assert day.weekday() == calendar.Weekday.Sunday
+  /// main() {
+  ///   let assert Ok(day) = calendar.date_time(2026, 12, 6, 12, 0, 0, 0)
+  ///   assert day.weekday() == calendar.Weekday.Sunday
+  /// }
   /// ```
   weekday() -> Weekday {
     // 1970-01-01 was a Thursday.
@@ -101,10 +113,14 @@ class DateTime(
   /// `Z` when there are milliseconds.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/calendar
   ///
-  /// let assert Ok(moment) = calendar.date_time(2026, 3, 9, 7, 5, 2, 40)
-  /// assert moment.to_iso8601() == "2026-03-09T07:05:02.040Z"
+  /// main() {
+  ///   let assert Ok(moment) = calendar.date_time(2026, 3, 9, 7, 5, 2, 40)
+  ///   assert moment.to_iso8601() == "2026-03-09T07:05:02.040Z"
+  /// }
   /// ```
   to_iso8601() -> String {
     let fraction = match millisecond {
@@ -120,10 +136,14 @@ class DateTime(
   /// Milliseconds are left out.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/calendar
   ///
-  /// let assert Ok(moment) = calendar.date_time(2013, 5, 24, 0, 0, 0, 0)
-  /// assert moment.to_compact() == "20130524T000000Z"
+  /// main() {
+  ///   let assert Ok(moment) = calendar.date_time(2013, 5, 24, 0, 0, 0, 0)
+  ///   assert moment.to_compact() == "20130524T000000Z"
+  /// }
   /// ```
   to_compact() -> String {
     let date = _year(year) + _pad(month, 2) + _pad(day, 2)
@@ -134,10 +154,14 @@ class DateTime(
   /// `Sun, 06 Dec 2026 20:39:41 GMT`. Milliseconds are left out.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/calendar
   ///
-  /// let assert Ok(moment) = calendar.date_time(1994, 11, 6, 8, 49, 37, 0)
-  /// assert moment.to_http_date() == "Sun, 06 Nov 1994 08:49:37 GMT"
+  /// main() {
+  ///   let assert Ok(moment) = calendar.date_time(1994, 11, 6, 8, 49, 37, 0)
+  ///   assert moment.to_http_date() == "Sun, 06 Nov 1994 08:49:37 GMT"
+  /// }
   /// ```
   to_http_date() -> String {
     let date = _pad(day, 2) + " " + _month_name(month) + " " + _year(year)
@@ -151,11 +175,15 @@ class DateTime(
 /// 59, and the millisecond 0 to 999.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/calendar
 ///
-/// let assert Ok(_) = calendar.date_time(2024, 2, 29, 0, 0, 0, 0)
-/// assert calendar.date_time(2025, 2, 29, 0, 0, 0, 0)
-///   == Error(calendar.CalendarError.InvalidDate)
+/// main() {
+///   let assert Ok(_) = calendar.date_time(2024, 2, 29, 0, 0, 0, 0)
+///   assert calendar.date_time(2025, 2, 29, 0, 0, 0, 0)
+///     == Error(calendar.CalendarError.InvalidDate)
+/// }
 /// ```
 date_time(
   year: Int,
@@ -178,11 +206,15 @@ date_time(
 /// The UTC reading of a timestamp. Timestamps before 1970 work too.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/calendar
 /// import pooka/time
 ///
-/// assert calendar.from_timestamp(time.Timestamp(-1)).to_iso8601()
-///   == "1969-12-31T23:59:59.999Z"
+/// main() {
+///   assert calendar.from_timestamp(time.Timestamp(-1)).to_iso8601()
+///     == "1969-12-31T23:59:59.999Z"
+/// }
 /// ```
 from_timestamp(timestamp: time.Timestamp) -> DateTime {
   let total = timestamp.milliseconds
@@ -203,9 +235,13 @@ from_timestamp(timestamp: time.Timestamp) -> DateTime {
 /// The current UTC date and time.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/calendar
 ///
-/// assert calendar.now().year >= 2026
+/// main() {
+///   assert calendar.now().year >= 2026
+/// }
 /// ```
 now() -> DateTime {
   from_timestamp(time.now())
@@ -214,11 +250,15 @@ now() -> DateTime {
 /// Whether `year` has a February 29.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/calendar
 ///
-/// assert calendar.is_leap_year(2024)
-/// assert !calendar.is_leap_year(1900)
-/// assert calendar.is_leap_year(2000)
+/// main() {
+///   assert calendar.is_leap_year(2024)
+///   assert !calendar.is_leap_year(1900)
+///   assert calendar.is_leap_year(2000)
+/// }
 /// ```
 is_leap_year(year: Int) -> Bool {
   let century = _floor_mod(year, 100) == 0
@@ -229,11 +269,15 @@ is_leap_year(year: Int) -> Bool {
 /// range.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/calendar
 ///
-/// assert calendar.days_in_month(2024, 2) == 29
-/// assert calendar.days_in_month(2026, 4) == 30
-/// assert calendar.days_in_month(2026, 13) == 0
+/// main() {
+///   assert calendar.days_in_month(2024, 2) == 29
+///   assert calendar.days_in_month(2026, 4) == 30
+///   assert calendar.days_in_month(2026, 13) == 0
+/// }
 /// ```
 days_in_month(year: Int, month: Int) -> Int {
   match month {
@@ -253,12 +297,16 @@ days_in_month(year: Int, month: Int) -> Int {
 /// 3339 allows.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/calendar
 ///
-/// let assert Ok(moment) = calendar.parse_iso8601("2026-12-06T22:39:41.5+02:00")
-/// assert moment.to_iso8601() == "2026-12-06T20:39:41.500Z"
-/// assert calendar.parse_iso8601("2026-12-06")
-///   == Error(calendar.CalendarError.InvalidFormat)
+/// main() {
+///   let assert Ok(moment) = calendar.parse_iso8601("2026-12-06T22:39:41.5+02:00")
+///   assert moment.to_iso8601() == "2026-12-06T20:39:41.500Z"
+///   assert calendar.parse_iso8601("2026-12-06")
+///     == Error(calendar.CalendarError.InvalidFormat)
+/// }
 /// ```
 parse_iso8601(text: String) -> Result(DateTime, CalendarError) {
   let chars = string.to_list(text)
@@ -283,12 +331,16 @@ parse_iso8601(text: String) -> Result(DateTime, CalendarError) {
 /// use: `Sun, 06 Nov 1994 08:49:37 GMT`. The weekday must match the date.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/calendar
 ///
-/// let assert Ok(moment) = calendar.parse_http_date("Sun, 06 Nov 1994 08:49:37 GMT")
-/// assert moment.to_iso8601() == "1994-11-06T08:49:37Z"
-/// assert calendar.parse_http_date("Mon, 06 Nov 1994 08:49:37 GMT")
-///   == Error(calendar.CalendarError.InvalidDate)
+/// main() {
+///   let assert Ok(moment) = calendar.parse_http_date("Sun, 06 Nov 1994 08:49:37 GMT")
+///   assert moment.to_iso8601() == "1994-11-06T08:49:37Z"
+///   assert calendar.parse_http_date("Mon, 06 Nov 1994 08:49:37 GMT")
+///     == Error(calendar.CalendarError.InvalidDate)
+/// }
 /// ```
 parse_http_date(text: String) -> Result(DateTime, CalendarError) {
   let chars = string.to_list(text)

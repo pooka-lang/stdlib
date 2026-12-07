@@ -12,10 +12,14 @@
 //// input, and stop it when you are done.
 ////
 //// ```pooka
+//// module main
+////
 //// import pooka/process
 ////
-//// let assert Ok(output) = process.run("printf", ["%s", "hello"])
-//// assert output.stdout == "hello"
+//// main() {
+////   let assert Ok(output) = process.run("printf", ["%s", "hello"])
+////   assert output.stdout == "hello"
+//// }
 //// ```
 
 module process
@@ -30,9 +34,13 @@ class Output(status: Int, stdout: String, stderr: String) {
   /// Check whether the command's exit status was zero.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/process
   ///
-  /// assert process.Output(0, "", "").succeeded()
+  /// main() {
+  ///   assert process.Output(0, "", "").succeeded()
+  /// }
   /// ```
   succeeded() -> Bool {
     status == 0
@@ -85,9 +93,13 @@ external _Processes from erlang "pooka_stdlib_ffi" {
 /// not return normally.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/process
 ///
-/// process.exit(0)
+/// main() {
+///   process.exit(0)
+/// }
 /// ```
 exit(code: Int) -> Nil {
   _Processes.process_exit(code)
@@ -108,9 +120,14 @@ _result(
 /// nonzero status remains an Output.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/process
 ///
-/// let assert Ok(output) = process.run("printf", ["%s", "oak"])
+/// main() {
+///   let assert Ok(output) = process.run("printf", ["%s", "oak"])
+///   echo output
+/// }
 /// ```
 run(command: String, args: List(String)) -> Result(Output, ProcessError) {
   _result(_Processes.process_run(command, args, None))
@@ -119,9 +136,14 @@ run(command: String, args: List(String)) -> Result(Output, ProcessError) {
 /// Run a command with an explicit working directory.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/process
 ///
-/// let result = process.run_in("pwd", [], ".")
+/// main() {
+///   let result = process.run_in("pwd", [], ".")
+///   echo result
+/// }
 /// ```
 run_in(
   command: String,
@@ -135,9 +157,14 @@ run_in(
 /// ProcessError for launch failure.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/process
 ///
-/// let result = process.run_with_timeout("printf", ["oak"], 1000)
+/// main() {
+///   let result = process.run_with_timeout("printf", ["oak"], 1000)
+///   echo result
+/// }
 /// ```
 run_with_timeout(
   command: String,
@@ -154,9 +181,14 @@ run_with_timeout(
 /// Read the process identifier supplied by the runtime bridge.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/process
 ///
-/// let identifier = process.pid()
+/// main() {
+///   let identifier = process.pid()
+///   echo identifier
+/// }
 /// ```
 pid() -> Int {
   _Processes.process_pid()
@@ -166,10 +198,14 @@ pid() -> Int {
 /// `None` when there is no such command.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/process
 ///
-/// assert process.find_executable("sh") != None
-/// assert process.find_executable("pooka-certainly-missing-command") == None
+/// main() {
+///   assert process.find_executable("sh") != None
+///   assert process.find_executable("pooka-certainly-missing-command") == None
+/// }
 /// ```
 find_executable(name: String) -> Option(String) {
   _Processes.process_find_executable(name)
@@ -191,11 +227,15 @@ class StartOptions(
 /// standard error together with standard output.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/process
 ///
-/// let options = process.start_options()
-/// assert options.directory == None
-/// assert options.merge_errors
+/// main() {
+///   let options = process.start_options()
+///   assert options.directory == None
+///   assert options.merge_errors
+/// }
 /// ```
 start_options() -> StartOptions {
   StartOptions(None, [], True)
@@ -235,12 +275,16 @@ class Child {
   /// `Exited`, every later call returns `Exited` with the same status.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/process
   ///
-  /// let assert Ok(child) = process.start("printf", ["hi"])
-  /// let assert process.Printed(data) = child.next(5000)
-  /// assert data == <<"hi":utf8>>
-  /// let assert process.Exited(0) = child.next(5000)
+  /// main() {
+  ///   let assert Ok(child) = process.start("printf", ["hi"])
+  ///   let assert process.Printed(data) = child.next(5000)
+  ///   assert data == <<"hi":utf8>>
+  ///   let assert process.Exited(0) = child.next(5000)
+  /// }
   /// ```
   next(milliseconds: Int) -> ChildEvent {
     let #(kind, data, status) = _Processes.process_next(
@@ -257,12 +301,16 @@ class Child {
   /// Send bytes to the child's standard input.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/process
   ///
-  /// let assert Ok(child) = process.start("head", ["-n", "1"])
-  /// let assert Ok(Nil) = child.write(<<"echo\n":utf8>>)
-  /// let assert process.Printed(data) = child.next(5000)
-  /// assert data == <<"echo\n":utf8>>
+  /// main() {
+  ///   let assert Ok(child) = process.start("head", ["-n", "1"])
+  ///   let assert Ok(Nil) = child.write(<<"echo\n":utf8>>)
+  ///   let assert process.Printed(data) = child.next(5000)
+  ///   assert data == <<"echo\n":utf8>>
+  /// }
   /// ```
   write(data: BitArray) -> Result(Nil, ProcessError) {
     match _Processes.process_write(_port, data) {
@@ -300,12 +348,16 @@ class Child {
 /// through a shell.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/process
 ///
-/// let assert Ok(child) = process.start("sh", ["-c", "echo ready; exec sleep 30"])
-/// let assert process.Printed(_) = child.next(5000)
-/// let assert Ok(Nil) = child.stop()
-/// let assert process.Exited(_) = child.next(5000)
+/// main() {
+///   let assert Ok(child) = process.start("sh", ["-c", "echo ready; exec sleep 30"])
+///   let assert process.Printed(_) = child.next(5000)
+///   let assert Ok(Nil) = child.stop()
+///   let assert process.Exited(_) = child.next(5000)
+/// }
 /// ```
 start(command: String, args: List(String)) -> Result(Child, ProcessError) {
   start_with(command, args, start_options())
@@ -315,11 +367,16 @@ start(command: String, args: List(String)) -> Result(Child, ProcessError) {
 /// choice about standard error.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/process
 ///
-/// let options = process.StartOptions(Some("/tmp"), [#("GREETING", "hello")], True)
-/// let assert Ok(child) = process.start_with("sh", ["-c", "printf \"$GREETING from $(pwd)\""], options)
-/// let assert process.Printed(data) = child.next(5000)
+/// main() {
+///   let options = process.StartOptions(Some("/tmp"), [#("GREETING", "hello")], True)
+///   let assert Ok(child) = process.start_with("sh", ["-c", "printf \"$GREETING from $(pwd)\""], options)
+///   let assert process.Printed(data) = child.next(5000)
+///   echo data
+/// }
 /// ```
 start_with(command: String, args: List(String), options: StartOptions) -> Result(
   Child,

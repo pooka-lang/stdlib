@@ -7,9 +7,13 @@
 //// public error variants for the supported invalid-input cases.
 ////
 //// ```pooka
+//// module main
+////
 //// import pooka/bit_array
 ////
-//// assert bit_array.bit_size(<<1:size(3)>>) == 3
+//// main() {
+////   assert bit_array.bit_size(<<1:size(3)>>) == 3
+//// }
 //// ```
 
 module bit_array
@@ -35,9 +39,13 @@ external _Bits from erlang "pooka_stdlib_ffi" {
 /// size.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bit_array
 ///
-/// assert bit_array.byte_size(<<1:size(3)>>) == 1
+/// main() {
+///   assert bit_array.byte_size(<<1:size(3)>>) == 1
+/// }
 /// ```
 byte_size(bits: BitArray) -> Int {
   _Bits.bits_byte_size(bits)
@@ -46,9 +54,13 @@ byte_size(bits: BitArray) -> Int {
 /// Count every bit, including a non-byte-aligned suffix.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bit_array
 ///
-/// assert bit_array.bit_size(<<1:size(3)>>) == 3
+/// main() {
+///   assert bit_array.bit_size(<<1:size(3)>>) == 3
+/// }
 /// ```
 bit_size(bits: BitArray) -> Int {
   _Bits.bits_bit_size(bits)
@@ -57,9 +69,13 @@ bit_size(bits: BitArray) -> Int {
 /// Ask whether there are no bits.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bit_array
 ///
-/// assert bit_array.is_empty(<<>>)
+/// main() {
+///   assert bit_array.is_empty(<<>>)
+/// }
 /// ```
 is_empty(bits: BitArray) -> Bool {
   bit_size(bits) == 0
@@ -68,9 +84,13 @@ is_empty(bits: BitArray) -> Bool {
 /// Concatenate two bit arrays, preserving all bits in order.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bit_array
 ///
-/// assert bit_array.append(<<1>>, <<2>>) == <<1, 2>>
+/// main() {
+///   assert bit_array.append(<<1>>, <<2>>) == <<1, 2>>
+/// }
 /// ```
 append(first: BitArray, second: BitArray) -> BitArray {
   <<first:bits, second:bits>>
@@ -79,9 +99,13 @@ append(first: BitArray, second: BitArray) -> BitArray {
 /// Concatenate all parts, including non-byte-aligned pieces.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bit_array
 ///
-/// assert bit_array.concat([<<1>>, <<2>>]) == <<1, 2>>
+/// main() {
+///   assert bit_array.concat([<<1>>, <<2>>]) == <<1, 2>>
+/// }
 /// ```
 concat(parts: List(BitArray)) -> BitArray {
   _Bits.bits_concat(parts)
@@ -91,9 +115,13 @@ concat(parts: List(BitArray)) -> BitArray {
 /// OutOfRange.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bit_array
 ///
-/// assert bit_array.slice(<<1, 2, 3>>, 1, 1) == Ok(<<2>>)
+/// main() {
+///   assert bit_array.slice(<<1, 2, 3>>, 1, 1) == Ok(<<2>>)
+/// }
 /// ```
 slice(bits: BitArray, start: Int, length: Int) -> Result(
   BitArray,
@@ -108,9 +136,13 @@ slice(bits: BitArray, start: Int, length: Int) -> Result(
 /// Keep the UTF-8 bytes of a Pooka string.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bit_array
 ///
-/// assert bit_array.from_string("A") == <<65>>
+/// main() {
+///   assert bit_array.from_string("A") == <<65>>
+/// }
 /// ```
 from_string(text: String) -> BitArray {
   <<text:utf8>>
@@ -119,9 +151,13 @@ from_string(text: String) -> BitArray {
 /// Decode UTF-8 bytes, returning InvalidUtf8 when decoding fails.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bit_array
 ///
-/// assert bit_array.to_string(<<65>>) == Ok("A")
+/// main() {
+///   assert bit_array.to_string(<<65>>) == Ok("A")
+/// }
 /// ```
 to_string(bits: BitArray) -> Result(String, BitArrayError) {
   match _Bits.bits_to_string(bits) {

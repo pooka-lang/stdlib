@@ -16,19 +16,23 @@
 //// original reason and stack trace. Nothing is swallowed.
 ////
 //// ```pooka
+//// module main
+////
 //// import pooka/cleanup
 //// import pooka/file
 ////
-//// let assert Ok(Nil) = file.create_directory("/tmp/pooka-cleanup-doc")
-//// let count = cleanup.always(
-////   fn() { 3 },
-////   fn() {
-////     let _ = file.delete_all("/tmp/pooka-cleanup-doc")
-////     Nil
-////   },
-//// )
-//// assert count == 3
-//// assert file.exists("/tmp/pooka-cleanup-doc") == Ok(False)
+//// main() {
+////   let assert Ok(Nil) = file.create_directory("/tmp/pooka-cleanup-doc")
+////   let count = cleanup.always(
+////     fn() { 3 },
+////     fn() {
+////       let _ = file.delete_all("/tmp/pooka-cleanup-doc")
+////       Nil
+////     },
+////   )
+////   assert count == 3
+////   assert file.exists("/tmp/pooka-cleanup-doc") == Ok(False)
+//// }
 //// ```
 
 module cleanup
@@ -45,10 +49,14 @@ external _Cleanup from erlang "pooka_stdlib_ffi" {
 /// If `after` itself crashes, its crash is the one that continues.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/cleanup
 ///
-/// let total = cleanup.always(fn() { 40 + 2 }, fn() { Nil })
-/// assert total == 42
+/// main() {
+///   let total = cleanup.always(fn() { 40 + 2 }, fn() { Nil })
+///   assert total == 42
+/// }
 /// ```
 always(work: fn() -> a, after: fn() -> Nil) -> a {
   _Cleanup.cleanup_always(work, after)
@@ -58,11 +66,15 @@ always(work: fn() -> a, after: fn() -> Nil) -> a {
 /// and let the crash continue.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/cleanup
 ///
-/// // Nothing crashed, so the cleanup did not run.
-/// let answer = cleanup.on_crash(fn() { "kept" }, fn() { panic as "not run" })
-/// assert answer == "kept"
+/// main() {
+///   // Nothing crashed, so the cleanup did not run.
+///   let answer = cleanup.on_crash(fn() { "kept" }, fn() { panic as "not run" })
+///   assert answer == "kept"
+/// }
 /// ```
 on_crash(work: fn() -> a, after: fn() -> Nil) -> a {
   _Cleanup.cleanup_on_crash(work, after)

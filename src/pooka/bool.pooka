@@ -7,9 +7,13 @@
 //// rather than a guess.
 ////
 //// ```pooka
+//// module main
+////
 //// import pooka/bool
 ////
-//// assert bool.parse("True") == Ok(True)
+//// main() {
+////   assert bool.parse("True") == Ok(True)
+//// }
 //// ```
 
 module bool
@@ -21,9 +25,13 @@ enum ParseError {
 /// Use the language's capitalized Boolean spelling.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bool
 ///
-/// assert bool.to_string(True) == "True"
+/// main() {
+///   assert bool.to_string(True) == "True"
+/// }
 /// ```
 to_string(value: Bool) -> String {
   match value {
@@ -35,9 +43,13 @@ to_string(value: Bool) -> String {
 /// Accept exactly True or False, preserving case.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bool
 ///
-/// assert bool.parse("False") == Ok(False)
+/// main() {
+///   assert bool.parse("False") == Ok(False)
+/// }
 /// ```
 parse(text: String) -> Result(Bool, ParseError) {
   match text {
@@ -50,9 +62,13 @@ parse(text: String) -> Result(Bool, ParseError) {
 /// Return the opposite Boolean value.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/bool
 ///
-/// assert bool.not(True) == False
+/// main() {
+///   assert bool.not(True) == False
+/// }
 /// ```
 not(value: Bool) -> Bool {
   !value

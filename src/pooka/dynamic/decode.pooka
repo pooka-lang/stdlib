@@ -7,8 +7,15 @@
 //// elements; field composition and then stop at the first failed step.
 ////
 //// ```pooka
-//// let recipe = decode.field("age", decode.int())
-//// assert recipe.run(dynamic.from_pairs([#("age", 7)])) == Ok(7)
+//// module main
+////
+//// import pooka/dynamic
+//// import pooka/dynamic/decode
+////
+//// main() {
+////   let recipe = decode.field("age", decode.int())
+////   assert recipe.run(dynamic.from_pairs([#("age", 7)])) == Ok(7)
+//// }
 //// ```
 
 module decode
@@ -31,10 +38,14 @@ class Decoder(a) {
   /// Decode one input, retaining the structured failures.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/dynamic
   /// import pooka/dynamic/decode
   ///
-  /// assert decode.int().run(dynamic.from(7)) == Ok(7)
+  /// main() {
+  ///   assert decode.int().run(dynamic.from(7)) == Ok(7)
+  /// }
   /// ```
   run(value: Dynamic) -> Result(a, List(DecodeError)) {
     _read(value)
@@ -43,7 +54,14 @@ class Decoder(a) {
   /// Transform a decoded value without rereading the foreign term.
   ///
   /// ```pooka
-  /// assert decode.int().map(fn(n) { n + 1 }).run(dynamic.from(1)) == Ok(2)
+  /// module main
+  ///
+  /// import pooka/dynamic
+  /// import pooka/dynamic/decode
+  ///
+  /// main() {
+  ///   assert decode.int().map(fn(n) { n + 1 }).run(dynamic.from(1)) == Ok(2)
+  /// }
   /// ```
   map(change: fn(a) -> b) -> Decoder(b) {
     Decoder(fn(value) {
@@ -55,9 +73,16 @@ class Decoder(a) {
   /// Select the next recipe from a decoded value, then read the same input.
   ///
   /// ```pooka
-  /// let recipe = decode.field("kind", decode.string()).then(fn(kind) {
-  ///   match kind { "age" -> decode.field("value", decode.int()) _ -> decode.failure("age kind") }
-  /// })
+  /// module main
+  ///
+  /// import pooka/dynamic/decode
+  ///
+  /// main() {
+  ///   let recipe = decode.field("kind", decode.string()).then(fn(kind) {
+  ///     match kind { "age" -> decode.field("value", decode.int()) _ -> decode.failure("age kind") }
+  ///   })
+  ///   echo recipe
+  /// }
   /// ```
   then(next: fn(a) -> Decoder(b)) -> Decoder(b) {
     Decoder(fn(value) {
@@ -74,11 +99,15 @@ _error(value: Dynamic, expected: String) -> Result(a, List(DecodeError)) {
 /// Read a BEAM integer, including values beyond machine-word precision.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/dynamic
 /// import pooka/dynamic/decode
 ///
-/// assert decode.int().run(dynamic.from(7)) == Ok(7)
-/// let assert Error(_) = decode.int().run(dynamic.from("7"))
+/// main() {
+///   assert decode.int().run(dynamic.from(7)) == Ok(7)
+///   let assert Error(_) = decode.int().run(dynamic.from("7"))
+/// }
 /// ```
 int() -> Decoder(Int) {
   Decoder(fn(value) {
@@ -92,11 +121,15 @@ int() -> Decoder(Int) {
 /// Read an actual BEAM float. Integers require an explicit conversion.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/dynamic
 /// import pooka/dynamic/decode
 ///
-/// assert decode.float().run(dynamic.from(2.5)) == Ok(2.5)
-/// let assert Error(_) = decode.float().run(dynamic.from(2))
+/// main() {
+///   assert decode.float().run(dynamic.from(2.5)) == Ok(2.5)
+///   let assert Error(_) = decode.float().run(dynamic.from(2))
+/// }
 /// ```
 float() -> Decoder(Float) {
   Decoder(fn(value) {
@@ -110,11 +143,15 @@ float() -> Decoder(Float) {
 /// Read only valid UTF-8 binaries; malformed text remains an error.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/dynamic
 /// import pooka/dynamic/decode
 ///
-/// assert decode.string().run(dynamic.from("owl")) == Ok("owl")
-/// let assert Error(_) = decode.string().run(dynamic.from(<<255>>))
+/// main() {
+///   assert decode.string().run(dynamic.from("owl")) == Ok("owl")
+///   let assert Error(_) = decode.string().run(dynamic.from(<<255>>))
+/// }
 /// ```
 string() -> Decoder(String) {
   Decoder(fn(value) {
@@ -128,10 +165,14 @@ string() -> Decoder(String) {
 /// Read the two boolean atoms, without treating other atoms as booleans.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/dynamic
 /// import pooka/dynamic/decode
 ///
-/// assert decode.bool().run(dynamic.from(False)) == Ok(False)
+/// main() {
+///   assert decode.bool().run(dynamic.from(False)) == Ok(False)
+/// }
 /// ```
 bool() -> Decoder(Bool) {
   Decoder(fn(value) {
@@ -145,10 +186,14 @@ bool() -> Decoder(Bool) {
 /// Read any bitstring, including a non-byte-aligned suffix.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/dynamic
 /// import pooka/dynamic/decode
 ///
-/// assert decode.bit_array().run(dynamic.from(<<1:1>>)) == Ok(<<1:1>>)
+/// main() {
+///   assert decode.bit_array().run(dynamic.from(<<1:1>>)) == Ok(<<1:1>>)
+/// }
 /// ```
 bit_array() -> Decoder(BitArray) {
   Decoder(fn(value) {
@@ -162,10 +207,14 @@ bit_array() -> Decoder(BitArray) {
 /// Return a known value without inspecting the input.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/dynamic
 /// import pooka/dynamic/decode
 ///
-/// assert decode.succeed("guest").run(dynamic.from(Nil)) == Ok("guest")
+/// main() {
+///   assert decode.succeed("guest").run(dynamic.from(Nil)) == Ok("guest")
+/// }
 /// ```
 succeed(value: a) -> Decoder(a) {
   Decoder(fn(_) { Ok(value) })
@@ -174,12 +223,16 @@ succeed(value: a) -> Decoder(a) {
 /// Reject the input with an application-defined expectation.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/dynamic
 /// import pooka/dynamic/decode
 ///
-/// let recipe: decode.Decoder(Int) = decode.failure("positive age")
-/// let assert Error([problem]) = recipe.run(dynamic.from(-1))
-/// assert problem.expected == "positive age"
+/// main() {
+///   let recipe: decode.Decoder(Int) = decode.failure("positive age")
+///   let assert Error([problem]) = recipe.run(dynamic.from(-1))
+///   assert problem.expected == "positive age"
+/// }
 /// ```
 failure(expected: String) -> Decoder(a) {
   Decoder(fn(value) { _error(value, expected) })
@@ -200,7 +253,14 @@ _at(value: Result(a, List(DecodeError)), segment: String) -> Result(
 /// Read a required binary-key map field and prefix any failure with its name.
 ///
 /// ```pooka
-/// assert decode.field("age", decode.int()).run(dynamic.from_pairs([#("age", 7)])) == Ok(7)
+/// module main
+///
+/// import pooka/dynamic
+/// import pooka/dynamic/decode
+///
+/// main() {
+///   assert decode.field("age", decode.int()).run(dynamic.from_pairs([#("age", 7)])) == Ok(7)
+/// }
 /// ```
 field(name: String, decoder: Decoder(a)) -> Decoder(a) {
   Decoder(fn(value) {
@@ -217,12 +277,16 @@ field(name: String, decoder: Decoder(a)) -> Decoder(a) {
 /// Missing fields become None; present invalid values still report an error.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/dynamic
 /// import pooka/dynamic/decode
 ///
-/// let recipe = decode.optional_field("age", decode.int())
-/// assert recipe.run(dynamic.from_pairs([#("name", "owl")])) == Ok(None)
-/// let assert Error(_) = recipe.run(dynamic.from_pairs([#("age", "seven")]))
+/// main() {
+///   let recipe = decode.optional_field("age", decode.int())
+///   assert recipe.run(dynamic.from_pairs([#("name", "owl")])) == Ok(None)
+///   let assert Error(_) = recipe.run(dynamic.from_pairs([#("age", "seven")]))
+/// }
 /// ```
 optional_field(name: String, decoder: Decoder(a)) -> Decoder(Option(a)) {
   Decoder(fn(value) {
@@ -242,10 +306,14 @@ optional_field(name: String, decoder: Decoder(a)) -> Decoder(Option(a)) {
 /// Read a zero-based tuple element. Lists use the list decoder instead.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/dynamic
 /// import pooka/dynamic/decode
 ///
-/// assert decode.element(1, decode.string()).run(dynamic.from(#(7, "owl"))) == Ok("owl")
+/// main() {
+///   assert decode.element(1, decode.string()).run(dynamic.from(#(7, "owl"))) == Ok("owl")
+/// }
 /// ```
 element(index: Int, decoder: Decoder(a)) -> Decoder(a) {
   Decoder(fn(value) {
@@ -264,13 +332,17 @@ element(index: Int, decoder: Decoder(a)) -> Decoder(a) {
 /// Decode every proper-list element, collecting errors in input order.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/list as lists
 /// import pooka/dynamic
 /// import pooka/dynamic/decode
 ///
-/// assert decode.list(decode.int()).run(dynamic.from([1, 2])) == Ok([1, 2])
-/// let assert Error(errors) = decode.list(decode.int()).run(dynamic.from(["a", "b"]))
-/// assert lists.length(errors) == 2
+/// main() {
+///   assert decode.list(decode.int()).run(dynamic.from([1, 2])) == Ok([1, 2])
+///   let assert Error(errors) = decode.list(decode.int()).run(dynamic.from(["a", "b"]))
+///   assert lists.length(errors) == 2
+/// }
 /// ```
 list(decoder: Decoder(a)) -> Decoder(List(a)) {
   Decoder(fn(value) {
@@ -303,12 +375,16 @@ list(decoder: Decoder(a)) -> Decoder(List(a)) {
 /// Try alternatives in order. Keep all explanations when none succeeds.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/string
 /// import pooka/dynamic
 /// import pooka/dynamic/decode
 ///
-/// let recipe = decode.one_of([decode.int(), decode.string().map(fn(text) { string.length(text) })])
-/// assert recipe.run(dynamic.from("owl")) == Ok(3)
+/// main() {
+///   let recipe = decode.one_of([decode.int(), decode.string().map(fn(text) { string.length(text) })])
+///   assert recipe.run(dynamic.from("owl")) == Ok(3)
+/// }
 /// ```
 one_of(decoders: List(Decoder(a))) -> Decoder(a) {
   Decoder(fn(value) { _alternatives(decoders, value, []) })
@@ -338,7 +414,14 @@ _alternatives(
 /// Read two recipes from one input, then combine their successful values.
 ///
 /// ```pooka
-/// let pair = decode.map2(decode.field("name", decode.string()), decode.field("age", decode.int()), fn(name, age) { #(name, age) })
+/// module main
+///
+/// import pooka/dynamic/decode
+///
+/// main() {
+///   let pair = decode.map2(decode.field("name", decode.string()), decode.field("age", decode.int()), fn(name, age) { #(name, age) })
+///   echo pair
+/// }
 /// ```
 map2(first: Decoder(a), second: Decoder(b), combine: fn(a, b) -> c) -> Decoder(
   c
@@ -353,7 +436,14 @@ map2(first: Decoder(a), second: Decoder(b), combine: fn(a, b) -> c) -> Decoder(
 /// Read the Nil atom. Empty lists and absent fields remain different values.
 ///
 /// ```pooka
-/// assert decode.nil().run(dynamic.from(Nil)) == Ok(Nil)
+/// module main
+///
+/// import pooka/dynamic
+/// import pooka/dynamic/decode
+///
+/// main() {
+///   assert decode.nil().run(dynamic.from(Nil)) == Ok(Nil)
+/// }
 /// ```
 nil() -> Decoder(Nil) {
   Decoder(fn(value) {

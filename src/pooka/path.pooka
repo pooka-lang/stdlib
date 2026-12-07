@@ -7,9 +7,13 @@
 //// consulting the working directory; extensions include their leading dot.
 ////
 //// ```pooka
+//// module main
+////
 //// import pooka/path
 ////
-//// assert path.extension("notes.txt") == Some(".txt")
+//// main() {
+////   assert path.extension("notes.txt") == Some(".txt")
+//// }
 //// ```
 
 module path
@@ -42,9 +46,13 @@ external _Paths from erlang "pooka_stdlib_ffi" {
 /// yields a dot.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/path
 ///
-/// assert path.join([]) == "."
+/// main() {
+///   assert path.join([]) == "."
+/// }
 /// ```
 join(parts: List(String)) -> String {
   _Paths.path_join(parts)
@@ -53,9 +61,13 @@ join(parts: List(String)) -> String {
 /// Return the final component of a path.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/path
 ///
-/// assert path.basename("notes/oak.txt") == "oak.txt"
+/// main() {
+///   assert path.basename("notes/oak.txt") == "oak.txt"
+/// }
 /// ```
 basename(path: String) -> String {
   _Paths.path_basename(path)
@@ -64,9 +76,13 @@ basename(path: String) -> String {
 /// Return the path's parent component.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/path
 ///
-/// assert path.dirname("notes/oak.txt") == "notes"
+/// main() {
+///   assert path.dirname("notes/oak.txt") == "notes"
+/// }
 /// ```
 dirname(path: String) -> String {
   _Paths.path_dirname(path)
@@ -75,9 +91,13 @@ dirname(path: String) -> String {
 /// Return a leading-dot extension, or None when there is no suffix.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/path
 ///
-/// assert path.extension("notes.txt") == Some(".txt")
+/// main() {
+///   assert path.extension("notes.txt") == Some(".txt")
+/// }
 /// ```
 extension(path: String) -> Option(String) {
   _Paths.path_extension(path)
@@ -86,9 +106,13 @@ extension(path: String) -> Option(String) {
 /// Return the basename without its final extension.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/path
 ///
-/// assert path.stem("notes.txt") == "notes"
+/// main() {
+///   assert path.stem("notes.txt") == "notes"
+/// }
 /// ```
 stem(path: String) -> String {
   _Paths.path_stem(path)
@@ -97,9 +121,14 @@ stem(path: String) -> String {
 /// Check the host runtime's absolute-path convention.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/path
 ///
-/// let absolute = path.is_absolute("notes.txt")
+/// main() {
+///   let absolute = path.is_absolute("notes.txt")
+///   echo absolute
+/// }
 /// ```
 is_absolute(path: String) -> Bool {
   _Paths.path_absolute_test(path)
@@ -108,9 +137,14 @@ is_absolute(path: String) -> Bool {
 /// Ask whether the host runtime considers the path relative.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/path
 ///
-/// let relative = path.is_relative("notes.txt")
+/// main() {
+///   let relative = path.is_relative("notes.txt")
+///   echo relative
+/// }
 /// ```
 is_relative(path: String) -> Bool {
   !is_absolute(path)
@@ -119,9 +153,14 @@ is_relative(path: String) -> Bool {
 /// Normalize lexical components without resolving symbolic links.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/path
 ///
-/// let normalized = path.normalize("notes/./oak.txt")
+/// main() {
+///   let normalized = path.normalize("notes/./oak.txt")
+///   echo normalized
+/// }
 /// ```
 normalize(path: String) -> String {
   _Paths.path_normalize(path)
@@ -140,9 +179,14 @@ _error(value: Result(a, String)) -> Result(a, PathError) {
 /// existence check.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/path
 ///
-/// let assert Ok(resolved) = path.absolute("notes.txt")
+/// main() {
+///   let assert Ok(resolved) = path.absolute("notes.txt")
+///   echo resolved
+/// }
 /// ```
 absolute(path: String) -> Result(String, PathError) {
   _error(_Paths.path_absolute(path))
@@ -151,9 +195,14 @@ absolute(path: String) -> Result(String, PathError) {
 /// Find a lexical path from base to path after resolving their absolute forms.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/path
 ///
-/// let assert Ok(relative) = path.relative("notes/oak.txt", "notes")
+/// main() {
+///   let assert Ok(relative) = path.relative("notes/oak.txt", "notes")
+///   echo relative
+/// }
 /// ```
 relative(path: String, base: String) -> Result(String, PathError) {
   _error(_Paths.path_relative(path, base))

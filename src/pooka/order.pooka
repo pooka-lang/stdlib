@@ -6,9 +6,13 @@
 //// object-based comparisons. from_int uses only the sign of its input.
 ////
 //// ```pooka
+//// module main
+////
 //// import pooka/order.{Order}
 ////
-//// assert order.from_int(0) == Order.Equal
+//// main() {
+////   assert order.from_int(0) == Order.Equal
+//// }
 //// ```
 
 module order
@@ -29,9 +33,13 @@ interface Comparator(a) {
 /// Turn Less into Greater and Greater into Less. Equal stays where it is.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/order.{Order}
 ///
-/// assert order.reverse(Order.Less) == Order.Greater
+/// main() {
+///   assert order.reverse(Order.Less) == Order.Greater
+/// }
 /// ```
 reverse(value: Order) -> Order {
   match value {
@@ -44,9 +52,13 @@ reverse(value: Order) -> Order {
 /// Use only the sign: negative is Less, zero is Equal and positive is Greater.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/order.{Order}
 ///
-/// assert order.from_int(0) == Order.Equal
+/// main() {
+///   assert order.from_int(0) == Order.Equal
+/// }
 /// ```
 from_int(value: Int) -> Order {
   match value {

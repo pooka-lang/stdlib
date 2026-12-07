@@ -7,9 +7,13 @@
 //// optional.
 ////
 //// ```pooka
+//// module main
+////
 //// import pooka/option
 ////
-//// assert option.map(Some(2), fn(x) { x + 1 }) == Some(3)
+//// main() {
+////   assert option.map(Some(2), fn(x) { x + 1 }) == Some(3)
+//// }
 //// ```
 
 module option
@@ -20,9 +24,13 @@ import pooka/list
 /// unchanged.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/option
 ///
-/// assert option.map(Some(2), fn(x) { x + 1 }) == Some(3)
+/// main() {
+///   assert option.map(Some(2), fn(x) { x + 1 }) == Some(3)
+/// }
 /// ```
 map(value: Option(a), transform: fn(a) -> b) -> Option(b) {
   match value {
@@ -34,9 +42,13 @@ map(value: Option(a), transform: fn(a) -> b) -> Option(b) {
 /// Chain a callback that already returns the same fallible wrapper.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/option
 ///
-/// assert option.flat_map(Some(2), fn(x) { Some(x + 1) }) == Some(3)
+/// main() {
+///   assert option.flat_map(Some(2), fn(x) { Some(x + 1) }) == Some(3)
+/// }
 /// ```
 flat_map(value: Option(a), transform: fn(a) -> Option(b)) -> Option(b) {
   match value {
@@ -48,9 +60,13 @@ flat_map(value: Option(a), transform: fn(a) -> Option(b)) -> Option(b) {
 /// Return the carried value, or the already evaluated fallback.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/option
 ///
-/// assert option.unwrap_or(None, 7) == 7
+/// main() {
+///   assert option.unwrap_or(None, 7) == 7
+/// }
 /// ```
 unwrap_or(value: Option(a), default: a) -> a {
   match value {
@@ -62,9 +78,13 @@ unwrap_or(value: Option(a), default: a) -> a {
 /// Call the fallback only for None. A Some value leaves it asleep.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/option
 ///
-/// assert option.unwrap_or_else(None, fn() { 7 }) == 7
+/// main() {
+///   assert option.unwrap_or_else(None, fn() { 7 }) == 7
+/// }
 /// ```
 unwrap_or_else(value: Option(a), fallback: fn() -> a) -> a {
   match value {
@@ -76,9 +96,13 @@ unwrap_or_else(value: Option(a), fallback: fn() -> a) -> a {
 /// Ask whether an optional value is present.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/option
 ///
-/// assert option.is_some(Some(1))
+/// main() {
+///   assert option.is_some(Some(1))
+/// }
 /// ```
 is_some(value: Option(a)) -> Bool {
   match value {
@@ -90,9 +114,13 @@ is_some(value: Option(a)) -> Bool {
 /// Ask whether an optional value is absent.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/option
 ///
-/// assert option.is_none(None)
+/// main() {
+///   assert option.is_none(None)
+/// }
 /// ```
 is_none(value: Option(a)) -> Bool {
   !is_some(value)
@@ -101,9 +129,13 @@ is_none(value: Option(a)) -> Bool {
 /// Replace absence with the supplied error value.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/option
 ///
-/// assert option.to_result(Some(1), "missing") == Ok(1)
+/// main() {
+///   assert option.to_result(Some(1), "missing") == Ok(1)
+/// }
 /// ```
 to_result(value: Option(a), error: e) -> Result(a, e) {
   match value {
@@ -115,7 +147,13 @@ to_result(value: Option(a), error: e) -> Result(a, e) {
 /// Open every envelope; one absence makes the whole answer absent.
 ///
 /// ```pooka
-/// assert option.all([Some(1), Some(2)]) == Some([1, 2])
+/// module main
+///
+/// import pooka/option
+///
+/// main() {
+///   assert option.all([Some(1), Some(2)]) == Some([1, 2])
+/// }
 /// ```
 all(values: List(Option(a))) -> Option(List(a)) {
   _all(values, [])
@@ -132,7 +170,13 @@ _all(values, acc) {
 /// Remove one optional layer without inventing a missing value.
 ///
 /// ```pooka
-/// assert option.flatten(Some(Some(1))) == Some(1)
+/// module main
+///
+/// import pooka/option
+///
+/// main() {
+///   assert option.flatten(Some(Some(1))) == Some(1)
+/// }
 /// ```
 flatten(value: Option(Option(a))) -> Option(a) {
   flat_map(value, fn(inner) { inner })
@@ -141,7 +185,13 @@ flatten(value: Option(Option(a))) -> Option(a) {
 /// Ask for another envelope only when the first one is empty.
 ///
 /// ```pooka
-/// assert option.or_else(None, fn() { Some(1) }) == Some(1)
+/// module main
+///
+/// import pooka/option
+///
+/// main() {
+///   assert option.or_else(None, fn() { Some(1) }) == Some(1)
+/// }
 /// ```
 or_else(value: Option(a), fallback: fn() -> Option(a)) -> Option(a) {
   match value {
@@ -153,7 +203,13 @@ or_else(value: Option(a), fallback: fn() -> Option(a)) -> Option(a) {
 /// Keep present values in their original order.
 ///
 /// ```pooka
-/// assert option.values([Some(1), None, Some(2)]) == [1, 2]
+/// module main
+///
+/// import pooka/option
+///
+/// main() {
+///   assert option.values([Some(1), None, Some(2)]) == [1, 2]
+/// }
 /// ```
 values(items: List(Option(a))) -> List(a) {
   list.filter_map(items, fn(value) { value })

@@ -12,9 +12,14 @@
 //// returns a `Writer` for writing it in pieces.
 ////
 //// ```pooka
+//// module main
+////
 //// import pooka/file
 ////
-//// let result = file.read("notes.txt")
+//// main() {
+////   let result = file.read("notes.txt")
+////   echo result
+//// }
 //// ```
 
 module file
@@ -57,14 +62,18 @@ class Writer {
   /// Append bytes at the end of what was written so far.
   ///
   /// ```pooka
+  /// module main
+  ///
   /// import pooka/file
   ///
-  /// let assert Ok(writer) = file.open_new("/tmp/pooka-writer-doc.txt")
-  /// let assert Ok(Nil) = writer.write(<<"oak, ":utf8>>)
-  /// let assert Ok(Nil) = writer.write(<<"ash":utf8>>)
-  /// let assert Ok(Nil) = writer.close()
-  /// assert file.read("/tmp/pooka-writer-doc.txt") == Ok("oak, ash")
-  /// let assert Ok(Nil) = file.delete("/tmp/pooka-writer-doc.txt")
+  /// main() {
+  ///   let assert Ok(writer) = file.open_new("/tmp/pooka-writer-doc.txt")
+  ///   let assert Ok(Nil) = writer.write(<<"oak, ":utf8>>)
+  ///   let assert Ok(Nil) = writer.write(<<"ash":utf8>>)
+  ///   let assert Ok(Nil) = writer.close()
+  ///   assert file.read("/tmp/pooka-writer-doc.txt") == Ok("oak, ash")
+  ///   let assert Ok(Nil) = file.delete("/tmp/pooka-writer-doc.txt")
+  /// }
   /// ```
   write(data: BitArray) -> Result(Nil, FileError) {
     _error(_Filesystem.file_device_write(_device, data), path)
@@ -122,9 +131,14 @@ _error(value: Result(a, String), path: String) -> Result(a, FileError) {
 /// Read text and validate that its bytes are UTF-8.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/file
 ///
-/// let result = file.read("notes.txt")
+/// main() {
+///   let result = file.read("notes.txt")
+///   echo result
+/// }
 /// ```
 read(path: String) -> Result(String, FileError) {
   _error(_Filesystem.file_read(path), path)
@@ -133,9 +147,14 @@ read(path: String) -> Result(String, FileError) {
 /// Read the original bytes without UTF-8 decoding.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/file
 ///
-/// let result = file.read_bytes("notes.bin")
+/// main() {
+///   let result = file.read_bytes("notes.bin")
+///   echo result
+/// }
 /// ```
 read_bytes(path: String) -> Result(BitArray, FileError) {
   _error(_Filesystem.file_read_bytes(path), path)
@@ -144,9 +163,14 @@ read_bytes(path: String) -> Result(BitArray, FileError) {
 /// Replace a file with the supplied UTF-8 text.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/file
 ///
-/// let result = file.write("notes.txt", "oak")
+/// main() {
+///   let result = file.write("notes.txt", "oak")
+///   echo result
+/// }
 /// ```
 write(path: String, text: String) -> Result(Nil, FileError) {
   write_bytes(path, _Filesystem.file_text(text))
@@ -155,9 +179,14 @@ write(path: String, text: String) -> Result(Nil, FileError) {
 /// Replace a file with whole-byte data; non-byte-aligned input is rejected.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/file
 ///
-/// let result = file.write_bytes("notes.bin", <<1, 2, 3>>)
+/// main() {
+///   let result = file.write_bytes("notes.bin", <<1, 2, 3>>)
+///   echo result
+/// }
 /// ```
 write_bytes(path: String, data: BitArray) -> Result(Nil, FileError) {
   _error(_Filesystem.file_write(path, data, False), path)
@@ -166,9 +195,14 @@ write_bytes(path: String, data: BitArray) -> Result(Nil, FileError) {
 /// Append UTF-8 text to a file.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/file
 ///
-/// let result = file.append("notes.txt", "pine")
+/// main() {
+///   let result = file.append("notes.txt", "pine")
+///   echo result
+/// }
 /// ```
 append(path: String, text: String) -> Result(Nil, FileError) {
   _error(_Filesystem.file_write(path, _Filesystem.file_text(text), True), path)
@@ -178,9 +212,14 @@ append(path: String, text: String) -> Result(Nil, FileError) {
 /// retain their detail.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/file
 ///
-/// let result = file.exists("notes.txt")
+/// main() {
+///   let result = file.exists("notes.txt")
+///   echo result
+/// }
 /// ```
 exists(path: String) -> Result(Bool, FileError) {
   _error(_Filesystem.file_predicate(path, 0), path)
@@ -189,9 +228,14 @@ exists(path: String) -> Result(Bool, FileError) {
 /// Check whether a path names a regular file.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/file
 ///
-/// let result = file.is_file("notes.txt")
+/// main() {
+///   let result = file.is_file("notes.txt")
+///   echo result
+/// }
 /// ```
 is_file(path: String) -> Result(Bool, FileError) {
   _error(_Filesystem.file_predicate(path, 1), path)
@@ -200,9 +244,14 @@ is_file(path: String) -> Result(Bool, FileError) {
 /// Check whether a path names a directory.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/file
 ///
-/// let result = file.is_directory("notes")
+/// main() {
+///   let result = file.is_directory("notes")
+///   echo result
+/// }
 /// ```
 is_directory(path: String) -> Result(Bool, FileError) {
   _error(_Filesystem.file_predicate(path, 2), path)
@@ -211,9 +260,14 @@ is_directory(path: String) -> Result(Bool, FileError) {
 /// Delete a file, retaining its path in any FileError.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/file
 ///
-/// let result = file.delete("temporary.txt")
+/// main() {
+///   let result = file.delete("temporary.txt")
+///   echo result
+/// }
 /// ```
 delete(path: String) -> Result(Nil, FileError) {
   _error(_Filesystem.file_action(path, 0), path)
@@ -222,9 +276,14 @@ delete(path: String) -> Result(Nil, FileError) {
 /// Copy a file to a destination. Failures identify the source path.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/file
 ///
-/// let result = file.copy("notes.txt", "notes-copy.txt")
+/// main() {
+///   let result = file.copy("notes.txt", "notes-copy.txt")
+///   echo result
+/// }
 /// ```
 copy(source: String, destination: String) -> Result(Nil, FileError) {
   _error(_Filesystem.file_copy(source, destination), source)
@@ -233,9 +292,14 @@ copy(source: String, destination: String) -> Result(Nil, FileError) {
 /// Rename a path. Failures identify the source path.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/file
 ///
-/// let result = file.rename("old-notes.txt", "notes.txt")
+/// main() {
+///   let result = file.rename("old-notes.txt", "notes.txt")
+///   echo result
+/// }
 /// ```
 rename(source: String, destination: String) -> Result(Nil, FileError) {
   _error(_Filesystem.file_rename(source, destination), source)
@@ -244,9 +308,14 @@ rename(source: String, destination: String) -> Result(Nil, FileError) {
 /// List names in a directory without promising their order.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/file
 ///
-/// let result = file.list_directory("notes")
+/// main() {
+///   let result = file.list_directory("notes")
+///   echo result
+/// }
 /// ```
 list_directory(path: String) -> Result(List(String), FileError) {
   _error(_Filesystem.file_list(path), path)
@@ -255,9 +324,14 @@ list_directory(path: String) -> Result(List(String), FileError) {
 /// Create one directory; its parent must already exist.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/file
 ///
-/// let result = file.create_directory("notes")
+/// main() {
+///   let result = file.create_directory("notes")
+///   echo result
+/// }
 /// ```
 create_directory(path: String) -> Result(Nil, FileError) {
   _error(_Filesystem.file_action(path, 1), path)
@@ -266,9 +340,14 @@ create_directory(path: String) -> Result(Nil, FileError) {
 /// Create missing parent directories; existing directories are accepted.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/file
 ///
-/// let result = file.create_directories("notes/winter")
+/// main() {
+///   let result = file.create_directories("notes/winter")
+///   echo result
+/// }
 /// ```
 create_directories(path: String) -> Result(Nil, FileError) {
   _error(_Filesystem.file_action(path, 2), path)
@@ -277,9 +356,14 @@ create_directories(path: String) -> Result(Nil, FileError) {
 /// Remove an empty directory. This does not recursively delete its contents.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/file
 ///
-/// let result = file.remove_directory("empty-notes")
+/// main() {
+///   let result = file.remove_directory("empty-notes")
+///   echo result
+/// }
 /// ```
 remove_directory(path: String) -> Result(Nil, FileError) {
   _error(_Filesystem.file_action(path, 3), path)
@@ -288,13 +372,17 @@ remove_directory(path: String) -> Result(Nil, FileError) {
 /// Describe the entry at `path`, following symbolic links to what they name.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/file
 ///
-/// let assert Ok(Nil) = file.write("/tmp/pooka-info-doc.txt", "four")
-/// let assert Ok(found) = file.info("/tmp/pooka-info-doc.txt")
-/// assert found.kind == file.FileKind.Regular
-/// assert found.size == 4
-/// let assert Ok(Nil) = file.delete("/tmp/pooka-info-doc.txt")
+/// main() {
+///   let assert Ok(Nil) = file.write("/tmp/pooka-info-doc.txt", "four")
+///   let assert Ok(found) = file.info("/tmp/pooka-info-doc.txt")
+///   assert found.kind == file.FileKind.Regular
+///   assert found.size == 4
+///   let assert Ok(Nil) = file.delete("/tmp/pooka-info-doc.txt")
+/// }
 /// ```
 info(path: String) -> Result(FileInfo, FileError) {
   _describe(path, True)
@@ -305,10 +393,14 @@ info(path: String) -> Result(FileInfo, FileError) {
 /// create, so a link cannot lead you somewhere else.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/file
 ///
-/// let assert Ok(found) = file.link_info("/tmp")
-/// assert found.kind == file.FileKind.Directory || found.kind == file.FileKind.Symlink
+/// main() {
+///   let assert Ok(found) = file.link_info("/tmp")
+///   assert found.kind == file.FileKind.Directory || found.kind == file.FileKind.Symlink
+/// }
 /// ```
 link_info(path: String) -> Result(FileInfo, FileError) {
   _describe(path, False)
@@ -332,13 +424,17 @@ _describe(path: String, follow: Bool) -> Result(FileInfo, FileError) {
 /// owner may read and write.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/file
 ///
-/// let assert Ok(Nil) = file.write("/tmp/pooka-mode-doc.txt", "secret")
-/// let assert Ok(Nil) = file.set_mode("/tmp/pooka-mode-doc.txt", 0o600)
-/// let assert Ok(found) = file.info("/tmp/pooka-mode-doc.txt")
-/// assert found.mode == 0o600
-/// let assert Ok(Nil) = file.delete("/tmp/pooka-mode-doc.txt")
+/// main() {
+///   let assert Ok(Nil) = file.write("/tmp/pooka-mode-doc.txt", "secret")
+///   let assert Ok(Nil) = file.set_mode("/tmp/pooka-mode-doc.txt", 0o600)
+///   let assert Ok(found) = file.info("/tmp/pooka-mode-doc.txt")
+///   assert found.mode == 0o600
+///   let assert Ok(Nil) = file.delete("/tmp/pooka-mode-doc.txt")
+/// }
 /// ```
 set_mode(path: String, mode: Int) -> Result(Nil, FileError) {
   _error(_Filesystem.file_set_mode(path, mode), path)
@@ -350,14 +446,18 @@ set_mode(path: String, mode: Int) -> Result(Nil, FileError) {
 /// one writer can claim.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/file
 ///
-/// let assert Ok(Nil) = file.write("/tmp/pooka-link-doc.txt", "shared")
-/// let assert Ok(Nil) = file.hard_link("/tmp/pooka-link-doc.txt", "/tmp/pooka-link-doc-2.txt")
-/// assert file.read("/tmp/pooka-link-doc-2.txt") == Ok("shared")
-/// let assert Error(_) = file.hard_link("/tmp/pooka-link-doc.txt", "/tmp/pooka-link-doc-2.txt")
-/// let assert Ok(Nil) = file.delete("/tmp/pooka-link-doc.txt")
-/// let assert Ok(Nil) = file.delete("/tmp/pooka-link-doc-2.txt")
+/// main() {
+///   let assert Ok(Nil) = file.write("/tmp/pooka-link-doc.txt", "shared")
+///   let assert Ok(Nil) = file.hard_link("/tmp/pooka-link-doc.txt", "/tmp/pooka-link-doc-2.txt")
+///   assert file.read("/tmp/pooka-link-doc-2.txt") == Ok("shared")
+///   let assert Error(_) = file.hard_link("/tmp/pooka-link-doc.txt", "/tmp/pooka-link-doc-2.txt")
+///   let assert Ok(Nil) = file.delete("/tmp/pooka-link-doc.txt")
+///   let assert Ok(Nil) = file.delete("/tmp/pooka-link-doc-2.txt")
+/// }
 /// ```
 hard_link(existing: String, name: String) -> Result(Nil, FileError) {
   _error(_Filesystem.file_link(existing, name), name)
@@ -367,12 +467,16 @@ hard_link(existing: String, name: String) -> Result(Nil, FileError) {
 /// links are removed, never followed. A missing path is an error.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/file
 ///
-/// let assert Ok(Nil) = file.create_directories("/tmp/pooka-tree-doc/a/b")
-/// let assert Ok(Nil) = file.write("/tmp/pooka-tree-doc/a/b/leaf.txt", "x")
-/// let assert Ok(Nil) = file.delete_all("/tmp/pooka-tree-doc")
-/// assert file.exists("/tmp/pooka-tree-doc") == Ok(False)
+/// main() {
+///   let assert Ok(Nil) = file.create_directories("/tmp/pooka-tree-doc/a/b")
+///   let assert Ok(Nil) = file.write("/tmp/pooka-tree-doc/a/b/leaf.txt", "x")
+///   let assert Ok(Nil) = file.delete_all("/tmp/pooka-tree-doc")
+///   assert file.exists("/tmp/pooka-tree-doc") == Ok(False)
+/// }
 /// ```
 delete_all(path: String) -> Result(Nil, FileError) {
   _error(_Filesystem.file_delete_all(path), path)
@@ -383,12 +487,16 @@ delete_all(path: String) -> Result(Nil, FileError) {
 /// fails with `eexist` instead.
 ///
 /// ```pooka
+/// module main
+///
 /// import pooka/file
 ///
-/// let assert Ok(writer) = file.open_new("/tmp/pooka-open-doc.txt")
-/// let assert Ok(Nil) = writer.close()
-/// let assert Error(_) = file.open_new("/tmp/pooka-open-doc.txt")
-/// let assert Ok(Nil) = file.delete("/tmp/pooka-open-doc.txt")
+/// main() {
+///   let assert Ok(writer) = file.open_new("/tmp/pooka-open-doc.txt")
+///   let assert Ok(Nil) = writer.close()
+///   let assert Error(_) = file.open_new("/tmp/pooka-open-doc.txt")
+///   let assert Ok(Nil) = file.delete("/tmp/pooka-open-doc.txt")
+/// }
 /// ```
 open_new(path: String) -> Result(Writer, FileError) {
   let device = _error(_Filesystem.file_open_new(path), path)?

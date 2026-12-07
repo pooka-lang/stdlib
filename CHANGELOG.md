@@ -18,6 +18,10 @@ All notable changes to the Pooka standard library are documented in this file.
 - Add `io.columns` and `io.rows` for the size of the terminal on standard output, or `None` when there is no terminal. A device that never answers gives `None` after a second instead of blocking.
 - Add `pooka/cleanup`: `always` runs a cleanup after work that returns or crashes, and `on_crash` runs one only when the work crashes. The crash then continues with its original class, reason and stack trace.
 
+### Documentation
+
+- Write every documentation example as a complete program, with `module main`, its imports and `main()`, so each runs as written. 374 examples were top-level fragments, which Pooka cannot compile. 65 missing imports were added, three examples stopped importing the internal `pooka/internal/traversal` module as `list`, and examples that build a value now `echo` it instead of leaving it unused.
+
 ## 0.4.1 - 2026-11-21
 
 ### Changed
