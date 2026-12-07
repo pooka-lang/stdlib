@@ -5,6 +5,8 @@ import pooka/io
 
 external _Probe from erlang "io_probe" {
   capture(fail: Bool, work: fn() -> a) -> #(a, String)
+
+  sized(columns: Option(Int), rows: Option(Int), work: fn() -> a) -> a
 }
 
 test "plain stdout writes return Nil and keep their newline behaviour" {
@@ -27,4 +29,33 @@ test "checked output and prompts preserve device failures" {
   let #(ok, text) = _Probe.capture(False, fn() { io.try_println("checked") })
   assert ok == Ok(Nil)
   assert text == "checked\n"
+}
+
+test "a terminal's size is read from its device" {
+  assert _Probe.sized(Some(120), Some(40), io.columns) == Some(120)
+  assert _Probe.sized(Some(120), Some(40), io.rows) == Some(40)
+  assert _Probe.sized(Some(80), None, io.rows) == None
+  assert _Probe.sized(None, Some(24), io.columns) == None
+}
+
+test "a size of zero means there is no terminal" {
+  assert _Probe.sized(Some(0), Some(0), io.columns) == None
+  assert _Probe.sized(Some(0), Some(0), io.rows) == None
+}
+
+test "captured output has no size" {
+  let #(columns, _) = _Probe.capture(False, io.columns)
+  let #(rows, _) = _Probe.capture(False, io.rows)
+  assert columns == None
+  assert rows == None
+}
+
+test "the real standard output reports a size only when it is a terminal" {
+  match io.is_terminal() {
+    True -> Nil
+    False -> {
+      assert io.columns() == None
+      assert io.rows() == None
+    }
+  }
 }

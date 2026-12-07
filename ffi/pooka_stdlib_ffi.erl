@@ -116,6 +116,7 @@
     bits_slice/3,
     bits_to_string/1,
     io_is_terminal/1,
+    io_size/1,
     hash_sha256/1,
     file_info/2,
     file_set_mode/2,
@@ -1186,6 +1187,33 @@ io_is_terminal(Error) ->
         prim_tty:isatty(Fd) =:= true
     catch
         error:_ -> false
+    end.
+
+%% The terminal size as the group leader reports it. Files, pipes and
+%% capturing devices have none. io:columns/0 waits forever for a device that
+%% ignores the request, so the request is sent here with a deadline.
+%%
+%% ```erlang
+%% io_size(false). % {some, 120} in a 120-column terminal, none otherwise
+%% ```
+io_size(Rows) ->
+    Which = case Rows of
+        true -> rows;
+        false -> columns
+    end,
+    Device = group_leader(),
+    Ref = erlang:monitor(process, Device),
+    Device ! {io_request, self(), Ref, {get_geometry, Which}},
+    Answer = receive
+        {io_reply, Ref, Reply} -> Reply;
+        {'DOWN', Ref, process, _, _} -> {error, terminated}
+    after 1000 -> {error, timeout}
+    end,
+    erlang:demonitor(Ref, [flush]),
+    %% The I/O protocol answers with the bare size, or an error tuple.
+    case Answer of
+        Size when is_integer(Size), Size > 0 -> {some, Size};
+        _ -> none
     end.
 
 %% Return the raw thirty-two-byte SHA-256 digest through OTP crypto.

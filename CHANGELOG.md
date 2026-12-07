@@ -15,6 +15,7 @@ All notable changes to the Pooka standard library are documented in this file.
 - Add `file.open_new`, which creates a file exclusively and returns a `Writer` with `write` and `close` for writing it in pieces from the opening process.
 - Add `process.start` and `process.start_with` for commands that keep running. A `Child` streams its output as `Printed`, reports `Exited` with its status, accepts standard input with `write`, and can be ended with `stop` (SIGTERM) or `kill` (SIGKILL). `StartOptions` sets the working directory, extra environment variables and whether standard error is merged.
 - Add `process.find_executable` to look up a command on `PATH`.
+- Add `io.columns` and `io.rows` for the size of the terminal on standard output, or `None` when there is no terminal. A device that never answers gives `None` after a second instead of blocking.
 
 ## 0.4.1 - 2026-11-21
 
