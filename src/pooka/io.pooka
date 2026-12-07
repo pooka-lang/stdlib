@@ -60,6 +60,8 @@ print(text: String) -> Nil {
 /// Write text to stdout followed by a newline.
 ///
 /// ```pooka
+/// import pooka/io
+///
 /// io.println("oak")
 /// ```
 println(text: String) -> Nil {
@@ -85,6 +87,8 @@ try_print(text: String) -> Result(Nil, IoError) {
 /// Write a line to stdout and return any error from the output device.
 ///
 /// ```pooka
+/// import pooka/io
+///
 /// let assert Ok(_) = io.try_println("oak")
 /// ```
 try_println(text: String) -> Result(Nil, IoError) {
