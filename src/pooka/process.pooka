@@ -7,6 +7,10 @@
 //// starts at EOF; timeout results use None when the deadline wins. The current
 //// runner targets POSIX hosts.
 ////
+//// For a command that keeps running, such as a server or a watcher, `start`
+//// returns a `Child`: read its output as it arrives, write to its standard
+//// input, and stop it when you are done.
+////
 //// ```pooka
 //// import pooka/process
 ////
@@ -55,6 +59,24 @@ external _Processes from erlang "pooka_stdlib_ffi" {
   )
 
   process_pid() -> Int
+
+  process_find_executable(name: String) -> Option(String)
+
+  process_start(
+    command: String,
+    args: List(String),
+    directory: Option(String),
+    environment: List(#(String, String)),
+    merge_errors: Bool,
+  ) -> Result(#(_Port, Int), String)
+
+  process_next(port: _Port, milliseconds: Int) -> #(Int, BitArray, Int)
+
+  process_write(port: _Port, data: BitArray) -> Result(Nil, String)
+
+  process_signal(os_pid: Int, signal: String) -> Result(Nil, String)
+
+  process_close(port: _Port) -> Nil
 
   process_exit(code: Int) -> Nil
 }
@@ -138,4 +160,193 @@ run_with_timeout(
 /// ```
 pid() -> Int {
   _Processes.process_pid()
+}
+
+/// The full path of the executable `name` would run, searched on `PATH`, or
+/// `None` when there is no such command.
+///
+/// ```pooka
+/// import pooka/process
+///
+/// assert process.find_executable("sh") != None
+/// assert process.find_executable("pooka-certainly-missing-command") == None
+/// ```
+find_executable(name: String) -> Option(String) {
+  _Processes.process_find_executable(name)
+}
+
+class _Port {}
+
+/// How to start a child: its working directory (`None` keeps the current
+/// one), extra environment variables, and whether its standard error is
+/// read with its standard output (`True`) or left on this program's standard
+/// error (`False`).
+class StartOptions(
+  directory: Option(String),
+  environment: List(#(String, String)),
+  merge_errors: Bool,
+)
+
+/// Start in the current directory, with this program's environment, and read
+/// standard error together with standard output.
+///
+/// ```pooka
+/// import pooka/process
+///
+/// let options = process.start_options()
+/// assert options.directory == None
+/// assert options.merge_errors
+/// ```
+start_options() -> StartOptions {
+  StartOptions(None, [], True)
+}
+
+/// What a child did while you waited for it.
+class ChildEvent {}
+
+/// The child wrote these bytes. Output arrives in pieces of any size: a line
+/// may be split across two events, or several lines may come in one.
+class Printed(data: BitArray) is ChildEvent
+
+/// The child ended with this exit status. A child ended by a signal reports
+/// 128 plus the signal number, as a shell does.
+class Exited(status: Int) is ChildEvent
+
+/// Nothing happened before the wait ended.
+class StillRunning is ChildEvent {}
+
+/// A command running alongside this program.
+///
+/// Its output is delivered to the process that started it, so read it, write
+/// to it and stop it from that process. If that process ends, the child's
+/// standard input and output are closed; most commands then stop on their own,
+/// but call `stop` to be sure.
+class Child {
+  /// The operating system's process ID for the child.
+  let os_pid: Int
+  let _port: _Port
+
+  new(os_pid: Int, port: _Port) {
+    self.os_pid = os_pid
+    self._port = port
+  }
+
+  /// Wait up to `milliseconds` for the next thing the child does. After
+  /// `Exited`, every later call returns `Exited` with the same status.
+  ///
+  /// ```pooka
+  /// import pooka/process
+  ///
+  /// let assert Ok(child) = process.start("printf", ["hi"])
+  /// let assert process.Printed(data) = child.next(5000)
+  /// assert data == <<"hi":utf8>>
+  /// let assert process.Exited(0) = child.next(5000)
+  /// ```
+  next(milliseconds: Int) -> ChildEvent {
+    let #(kind, data, status) = _Processes.process_next(
+      _port,
+      _max(0, milliseconds),
+    )
+    match kind {
+      0 -> Printed(data)
+      1 -> Exited(status)
+      _ -> StillRunning()
+    }
+  }
+
+  /// Send bytes to the child's standard input.
+  ///
+  /// ```pooka
+  /// import pooka/process
+  ///
+  /// let assert Ok(child) = process.start("head", ["-n", "1"])
+  /// let assert Ok(Nil) = child.write(<<"echo\n":utf8>>)
+  /// let assert process.Printed(data) = child.next(5000)
+  /// assert data == <<"echo\n":utf8>>
+  /// ```
+  write(data: BitArray) -> Result(Nil, ProcessError) {
+    match _Processes.process_write(_port, data) {
+      Ok(Nil) -> Ok(Nil)
+      Error(reason) -> Error(ProcessError(reason))
+    }
+  }
+
+  /// Ask the child to finish (SIGTERM), as Ctrl+C or a service manager would.
+  /// It may clean up first; read until `Exited` to know it has gone.
+  ///
+  /// The signal goes to the child alone, not to commands it started. A
+  /// shell script's running command keeps the output open, so `Exited`
+  /// arrives only when that command ends too. Start long-running commands
+  /// with `exec` in a script, or start them directly.
+  stop() -> Result(Nil, ProcessError) {
+    _signal(os_pid, "TERM")
+  }
+
+  /// End the child at once (SIGKILL). It gets no chance to clean up.
+  kill() -> Result(Nil, ProcessError) {
+    _signal(os_pid, "KILL")
+  }
+
+  /// Stop listening to the child and close its standard input and output.
+  /// This does not end the child; call `stop` or `kill` first for that.
+  close() -> Nil {
+    _Processes.process_close(_port)
+  }
+}
+
+/// Start `command` with `args` and keep it running. The command is found as
+/// `run` finds it: an absolute path, a path relative to the working
+/// directory, or a name on `PATH`. Arguments are passed as they are, never
+/// through a shell.
+///
+/// ```pooka
+/// import pooka/process
+///
+/// let assert Ok(child) = process.start("sh", ["-c", "echo ready; exec sleep 30"])
+/// let assert process.Printed(_) = child.next(5000)
+/// let assert Ok(Nil) = child.stop()
+/// let assert process.Exited(_) = child.next(5000)
+/// ```
+start(command: String, args: List(String)) -> Result(Child, ProcessError) {
+  start_with(command, args, start_options())
+}
+
+/// `start` with a working directory, extra environment variables and a
+/// choice about standard error.
+///
+/// ```pooka
+/// import pooka/process
+///
+/// let options = process.StartOptions(Some("/tmp"), [#("GREETING", "hello")], True)
+/// let assert Ok(child) = process.start_with("sh", ["-c", "printf \"$GREETING from $(pwd)\""], options)
+/// let assert process.Printed(data) = child.next(5000)
+/// ```
+start_with(command: String, args: List(String), options: StartOptions) -> Result(
+  Child,
+  ProcessError,
+) {
+  match _Processes.process_start(
+    command,
+    args,
+    options.directory,
+    options.environment,
+    options.merge_errors,
+  ) {
+    Ok(#(port, os_pid)) -> Ok(Child(os_pid, port))
+    Error(reason) -> Error(ProcessError(reason))
+  }
+}
+
+_signal(os_pid: Int, signal: String) -> Result(Nil, ProcessError) {
+  match _Processes.process_signal(os_pid, signal) {
+    Ok(Nil) -> Ok(Nil)
+    Error(reason) -> Error(ProcessError(reason))
+  }
+}
+
+_max(left: Int, right: Int) -> Int {
+  match left > right {
+    True -> left
+    False -> right
+  }
 }

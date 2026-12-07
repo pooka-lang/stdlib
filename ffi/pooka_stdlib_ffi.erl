@@ -102,6 +102,12 @@
     process_pid/0,
     process_exit/1,
     process_run_timeout/3,
+    process_find_executable/1,
+    process_start/5,
+    process_next/2,
+    process_write/2,
+    process_signal/2,
+    process_close/1,
     int_to_base/2,
     int_parse_base/2,
     bits_byte_size/1,
@@ -845,6 +851,104 @@ process_run_timeout(Command, Args, Timeout) ->
         {ok, timed_out} -> {ok, none};
         {error, _} = Error -> Error
     end.
+
+process_find_executable(Name) ->
+    case os:find_executable(unicode:characters_to_list(Name)) of
+        false -> none;
+        Path -> {some, unicode:characters_to_binary(Path)}
+    end.
+
+%% Start a long-running child on a port owned by the calling process. The
+%% executable is resolved as process_launch resolves it, and arguments go
+%% straight to execve: no shell sees them.
+process_start(Command, Args, Directory, Environment, MergeErrors) ->
+    protect(fun() ->
+        Cwd = case Directory of
+            none -> {ok, Here} = file:get_cwd(), Here;
+            {some, D} -> unicode:characters_to_list(D)
+        end,
+        Abs = filename:absname(Cwd),
+        case {filelib:is_dir(Abs), resolve_executable(Command, Abs)} of
+            {false, _} ->
+                {error, <<"working directory does not exist">>};
+            {true, false} ->
+                {error, <<"command not found">>};
+            {true, Executable} ->
+                Env = [{unicode:characters_to_list(K), unicode:characters_to_list(V)}
+                       || {K, V} <- Environment],
+                Errors = case MergeErrors of
+                    true -> [stderr_to_stdout];
+                    false -> []
+                end,
+                Port = open_port({spawn_executable, Executable},
+                    [binary, exit_status, use_stdio, hide, {cd, Abs}, {env, Env},
+                     {args, [unicode:characters_to_list(A) || A <- Args]} | Errors]),
+                {os_pid, OsPid} = erlang:port_info(Port, os_pid),
+                {ok, {Port, OsPid}}
+        end
+    end).
+
+resolve_executable(Command, Cwd) ->
+    Name = unicode:characters_to_list(Command),
+    Found = case {filename:pathtype(Name), lists:member($/, Name)} of
+        {absolute, _} -> Name;
+        {_, true} -> filename:join(Cwd, Name);
+        {_, false} -> os:find_executable(Name)
+    end,
+    case Found =/= false andalso filelib:is_regular(Found) of
+        true -> Found;
+        false -> false
+    end.
+
+%% {0, Data, 0} for output, {1, <<>>, Status} once it has exited, and
+%% {2, <<>>, 0} when nothing arrives in time. The exit status is remembered
+%% in the process dictionary so later calls keep answering it.
+process_next(Port, Timeout) ->
+    case get({pooka_child_exit, Port}) of
+        undefined ->
+            receive
+                {Port, {data, Data}} -> {0, Data, 0};
+                {Port, {exit_status, Status}} ->
+                    put({pooka_child_exit, Port}, Status),
+                    {1, <<>>, Status}
+            after Timeout -> {2, <<>>, 0}
+            end;
+        Status -> {1, <<>>, Status}
+    end.
+
+process_write(Port, Data) ->
+    try
+        true = port_command(Port, Data),
+        {ok, nil}
+    catch
+        error:_ -> {error, <<"the child's input is closed">>}
+    end.
+
+%% Signals go through kill(1), started directly with the pid as an argument.
+process_signal(OsPid, Signal) ->
+    case os:find_executable("kill") of
+        false -> {error, <<"kill is not available">>};
+        Kill ->
+            Port = open_port({spawn_executable, Kill},
+                [exit_status, stderr_to_stdout, hide,
+                 {args, ["-" ++ binary_to_list(Signal), integer_to_list(OsPid)]}]),
+            signal_result(Port)
+    end.
+
+signal_result(Port) ->
+    receive
+        {Port, {data, _}} -> signal_result(Port);
+        {Port, {exit_status, 0}} -> {ok, nil};
+        {Port, {exit_status, _}} -> {error, <<"the child has already exited">>}
+    end.
+
+process_close(Port) ->
+    try port_close(Port) catch error:_ -> ok end,
+    erase({pooka_child_exit, Port}),
+    flush_port(Port).
+
+flush_port(Port) ->
+    receive {Port, _} -> flush_port(Port) after 0 -> nil end.
 
 %% Resolve the executable and working directory before opening a port. The current
 %% implementation explicitly rejects unsupported non-POSIX hosts.
