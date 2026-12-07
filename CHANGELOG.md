@@ -13,6 +13,8 @@ All notable changes to the Pooka standard library are documented in this file.
 - Add `file.info` and `file.link_info`, which report a `FileInfo` with the entry's `FileKind`, size, modification time and permission bits; `link_info` describes a symbolic link instead of following it.
 - Add `file.set_mode`, `file.hard_link` (which never replaces an existing name), and `file.delete_all` (recursive, removing symbolic links without following them).
 - Add `file.open_new`, which creates a file exclusively and returns a `Writer` with `write` and `close` for writing it in pieces from the opening process.
+- Add `process.start` and `process.start_with` for commands that keep running. A `Child` streams its output as `Printed`, reports `Exited` with its status, accepts standard input with `write`, and can be ended with `stop` (SIGTERM) or `kill` (SIGKILL). `StartOptions` sets the working directory, extra environment variables and whether standard error is merged.
+- Add `process.find_executable` to look up a command on `PATH`.
 
 ## 0.4.1 - 2026-11-21
 

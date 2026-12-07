@@ -1,0 +1,189 @@
+//// Commands that keep running: their output as it arrives, their input,
+//// their exit, and stopping them.
+////
+//// The children are small shell scripts, so these tests need a POSIX
+//// system. Each one is read until it exits, so no child outlives its test.
+////
+//// ```pooka
+//// let assert Ok(child) = process.start("true", [])
+//// ```
+
+module process_child_test
+
+import pooka/bit_array
+import pooka/int
+import pooka/list
+import pooka/process.{Exited, Printed, ProcessError, StillRunning}
+import pooka/string
+
+// Everything the child prints until it exits, and its status.
+_drain(child: process.Child, seen: List(BitArray)) -> #(String, Int) {
+  match child.next(10000) {
+    Printed(data) -> _drain(child, [data, ..seen])
+    Exited(status) -> {
+      let assert Ok(text) = bit_array.to_string(
+        bit_array.concat(list.reverse(seen)),
+      )
+      #(text, status)
+    }
+    _ -> panic as "the child did not finish in ten seconds"
+  }
+}
+
+_shell(script: String) -> process.Child {
+  let assert Ok(child) = process.start("sh", ["-c", script])
+  child
+}
+
+test "output arrives and the exit status follows" {
+  assert _drain(_shell("printf 'one\\ntwo\\n'"), []) == #("one\ntwo\n", 0)
+  assert _drain(_shell("printf partial; exit 3"), []) == #("partial", 3)
+  assert _drain(_shell("exit 0"), []) == #("", 0)
+}
+
+test "after exiting, a child keeps reporting its status" {
+  let child = _shell("exit 7")
+  assert _drain(child, []) == #("", 7)
+  let assert Exited(7) = child.next(0)
+  let assert Exited(7) = child.next(100)
+}
+
+test "waiting with nothing to read returns StillRunning" {
+  let child = _shell("sleep 5")
+  let assert StillRunning = child.next(0)
+  let assert StillRunning = child.next(50)
+  assert child.kill() == Ok(Nil)
+  let #(_, status) = _drain(child, [])
+  assert status == 137
+}
+
+test "output is streamed while the child runs" {
+  let child = _shell("echo first; sleep 1; echo second")
+  let assert Printed(first) = child.next(5000)
+  assert first == <<"first\n":utf8>>
+  // The second line has not been written yet.
+  let assert StillRunning = child.next(100)
+  assert _drain(child, []) == #("second\n", 0)
+}
+
+test "large output arrives complete" {
+  let child = _shell(
+    "i=0; while [ $i -lt 5000 ]; do printf 0123456789; i=$((i+1)); done"
+  )
+  let #(text, status) = _drain(child, [])
+  assert status == 0
+  assert string.length(text) == 50000
+}
+
+test "standard input reaches the child" {
+  let assert Ok(child) = process.start("cat", [])
+  assert child.write(<<"hello ":utf8>>) == Ok(Nil)
+  assert child.write(<<"there\n":utf8>>) == Ok(Nil)
+  let assert Printed(data) = child.next(5000)
+  assert data == <<"hello there\n":utf8>>
+  assert child.stop() == Ok(Nil)
+  let #(_, status) = _drain(child, [])
+  assert status == 143
+}
+
+test "stop lets a child clean up and kill does not" {
+  let polite = _shell(
+    "trap 'echo cleaned; exit 0' TERM; echo ready; while :; do sleep 0.05; done"
+  )
+  let assert Printed(ready) = polite.next(5000)
+  assert ready == <<"ready\n":utf8>>
+  assert polite.stop() == Ok(Nil)
+  assert _drain(polite, []) == #("cleaned\n", 0)
+  let stubborn = _shell(
+    "trap '' TERM; echo ready; while :; do sleep 0.05; done"
+  )
+  let assert Printed(_) = stubborn.next(5000)
+  assert stubborn.stop() == Ok(Nil)
+  let assert StillRunning = stubborn.next(300)
+  assert stubborn.kill() == Ok(Nil)
+  let #(_, status) = _drain(stubborn, [])
+  assert status == 137
+  // Signalling a child that has gone is an error.
+  let assert Error(ProcessError(_)) = stubborn.stop()
+}
+
+test "standard error is merged or left alone" {
+  let script = "echo out; echo err 1>&2"
+  assert _drain(_shell(script), []) == #("out\nerr\n", 0)
+  let options = process.StartOptions(None, [], False)
+  let assert Ok(separate) = process.start_with("sh", ["-c", script], options)
+  assert _drain(separate, []) == #("out\n", 0)
+}
+
+test "the working directory and environment are the child's" {
+  let options = process.StartOptions(
+    Some("/"),
+    [#("POOKA_CHILD_TEST", "a b  c"), #("POOKA_OTHER", "é")],
+    True,
+  )
+  let assert Ok(child) = process.start_with(
+    "sh",
+    [
+      "-c",
+      "printf '%s|%s|%s' \"$(pwd)\" \"$POOKA_CHILD_TEST\" \"$POOKA_OTHER\""
+    ],
+    options,
+  )
+  assert _drain(child, []) == #("/|a b  c|é", 0)
+}
+
+test "arguments reach the child unchanged, never through a shell" {
+  let assert Ok(child) = process.start("printf", [
+    "%s|%s|%s",
+    "$HOME",
+    "a; echo injected",
+    "",
+  ])
+  assert _drain(child, []) == #("$HOME|a; echo injected|", 0)
+}
+
+test "missing commands and directories are refused before starting" {
+  assert process.start("pooka-certainly-missing-command-59831", [])
+    == Error(ProcessError("command not found"))
+  let options = process.StartOptions(Some("/pooka-missing-directory"), [], True)
+  assert process.start_with("sh", [], options)
+    == Error(ProcessError("working directory does not exist"))
+  assert process.start("/tmp", []) == Error(ProcessError("command not found"))
+}
+
+test "a child has its own operating system process ID" {
+  let child = _shell("echo $$")
+  let #(text, _) = _drain(child, [])
+  assert string.trim(text) == int.to_string(child.os_pid)
+  assert child.os_pid != process.pid()
+}
+
+test "closing stops the messages but not the child" {
+  let child = _shell("echo a; sleep 0.2; echo b")
+  let assert Printed(_) = child.next(5000)
+  child.close()
+  let assert StillRunning = child.next(400)
+  let assert Error(ProcessError(_)) = child.write(<<"x":utf8>>)
+}
+
+test "find_executable searches PATH" {
+  let assert Some(sh) = process.find_executable("sh")
+  assert string.ends_with(sh, "/sh")
+  assert process.find_executable("pooka-certainly-missing-command-59831") == None
+}
+
+test "a grandchild holding the output delays the exit report" {
+  // `stop` reaches the shell, but `sleep` keeps standard output open.
+  let child = _shell("echo ready; sleep 1")
+  let assert Printed(_) = child.next(5000)
+  assert child.stop() == Ok(Nil)
+  let assert StillRunning = child.next(300)
+  let #(_, status) = _drain(child, [])
+  assert status == 143
+  // With exec, the command is the child and stops at once.
+  let direct = _shell("echo ready; exec sleep 30")
+  let assert Printed(_) = direct.next(5000)
+  assert direct.stop() == Ok(Nil)
+  let #(_, stopped) = _drain(direct, [])
+  assert stopped == 143
+}
