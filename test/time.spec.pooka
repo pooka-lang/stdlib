@@ -10,6 +10,7 @@
 
 module time_test
 
+import pooka/list
 import pooka/time
 
 // A duration keeps milliseconds intact when viewed in seconds. Negative
@@ -40,6 +41,47 @@ test "monotonic instants measure elapsed time" {
   let end = time.monotonic_now()
   assert time.duration_between(start, end).as_milliseconds() >= 2
   assert time.duration_between(end, start).as_milliseconds() <= -2
+}
+
+// Microseconds resolve what a millisecond duration rounds away, and they agree
+// with the duration measured between the same two instants.
+test "monotonic instants measure microseconds" {
+  let start = time.monotonic_now()
+  assert time.sleep(time.milliseconds(3)) == Ok(Nil)
+  let end = time.monotonic_now()
+  let forward = time.microseconds_between(start, end)
+  assert forward >= 3000
+  assert start.microseconds_until(end) == forward
+  assert end.microseconds_until(start) == 0 - forward
+  let whole = time.duration_between(start, end).as_milliseconds()
+  assert whole * 1000 <= forward
+  assert forward < whole * 1000 + 1000
+  assert time.duration_between(end, start).as_milliseconds() == 0 - whole
+  assert start.microseconds_until(start) == 0
+  assert start.duration_until(start).as_milliseconds() == 0
+}
+
+// Readings taken back to back never go backwards, even within one millisecond.
+test "monotonic instants never go backwards" {
+  let first = time.monotonic_now()
+  let readings = [
+    time.monotonic_now(),
+    time.monotonic_now(),
+    time.monotonic_now(),
+    time.monotonic_now(),
+  ]
+  let #(_, ordered) = list.fold(
+    readings,
+    #(first, True),
+    fn(
+      state: #(time.Instant, Bool),
+      next: time.Instant,
+    ) {
+      let #(previous, so_far) = state
+      #(next, so_far && previous.microseconds_until(next) >= 0)
+    }
+  )
+  assert ordered
 }
 
 // A duration can exist outside the sleep API limits. The checked boundary

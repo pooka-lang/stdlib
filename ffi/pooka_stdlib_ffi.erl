@@ -91,6 +91,7 @@
     path_relative/2,
     wall_time/0,
     monotonic_time/0,
+    whole_milliseconds/1,
     sleep/1,
     env_args/0,
     env_get/1,
@@ -725,9 +726,12 @@ drop_common(A, B) -> {A, B}.
 %% Read wall-clock milliseconds for Timestamp. The calendar clock may be adjusted.
 wall_time() -> erlang:system_time(millisecond).
 
-%% Read monotonic milliseconds for elapsed measurements; do not interpret these as calendar
-%% dates.
-monotonic_time() -> erlang:monotonic_time(millisecond).
+%% Read monotonic microseconds for elapsed measurements; do not interpret these as calendar
+%% dates. Instants keep microseconds so short intervals stay measurable; durations
+%% truncate the difference to whole milliseconds toward zero.
+monotonic_time() -> erlang:monotonic_time(microsecond).
+
+whole_milliseconds(Microseconds) -> Microseconds div 1000.
 
 %% Accept only the supported timer range and translate the sleep completion to unit.
 sleep(N) when N >= 0, N =< 4294967295 ->
