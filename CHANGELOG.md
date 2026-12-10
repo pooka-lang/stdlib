@@ -2,6 +2,16 @@
 
 All notable changes to the Pooka standard library are documented in this file.
 
+## Unreleased
+
+### Added
+
+- Add `Instant.microseconds_until` and `time.microseconds_between`, which measure the whole microseconds between two monotonic instants, for intervals too short for a millisecond `Duration`.
+
+### Changed
+
+- `Instant` now reads the monotonic clock in microseconds. A `Duration` between two instants is their difference truncated toward zero to whole milliseconds, so reversing the instants exactly negates it.
+
 ## 0.5.0 - 2026-12-07
 
 ### Added

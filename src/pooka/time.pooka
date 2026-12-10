@@ -3,7 +3,7 @@
 //// Keep the calendar clock and the elapsed-time clock on different shelves.
 ////
 //// Timestamp measures wall-clock milliseconds; Instant is for monotonic elapsed
-//// time. Duration stores integer milliseconds. Negative sleep durations are
+//// time, read in microseconds. Duration stores integer milliseconds. Negative sleep durations are
 //// rejected, and timestamp arithmetic returns new values.
 ////
 //// ```pooka
@@ -27,6 +27,8 @@ external _Clock from erlang "pooka_stdlib_ffi" {
   wall_time() -> Int
 
   monotonic_time() -> Int
+
+  whole_milliseconds(microseconds: Int) -> Int
 
   sleep(milliseconds: Int) -> Result(Nil, String)
 
@@ -101,8 +103,8 @@ class Timestamp(milliseconds: Int) {
   }
 }
 
-/// A monotonic clock reading for elapsed measurements. Construct readings with
-/// monotonic_now.
+/// A monotonic clock reading for elapsed measurements, kept in microseconds.
+/// Construct readings with monotonic_now.
 class Instant {
   let _ticks: Int
 
@@ -127,7 +129,25 @@ class Instant {
   /// }
   /// ```
   duration_until(end: Instant) -> Duration {
-    Duration(end._ticks - _ticks)
+    Duration(_Clock.whole_milliseconds(end._ticks - _ticks))
+  }
+
+  /// Measure from this instant to end in whole microseconds, for intervals
+  /// too short for a millisecond duration. Negative when end came first.
+  ///
+  /// ```pooka
+  /// module main
+  ///
+  /// import pooka/time
+  ///
+  /// main() {
+  ///   let start = time.monotonic_now()
+  ///   let elapsed = start.microseconds_until(time.monotonic_now())
+  ///   assert elapsed >= 0
+  /// }
+  /// ```
+  microseconds_until(end: Instant) -> Int {
+    end._ticks - _ticks
   }
 }
 
@@ -179,6 +199,23 @@ monotonic_now() -> Instant {
 /// ```
 duration_between(start: Instant, end: Instant) -> Duration {
   start.duration_until(end)
+}
+
+/// Whole microseconds between two monotonic instants in start-to-end order.
+///
+/// ```pooka
+/// module main
+///
+/// import pooka/time
+///
+/// main() {
+///   let started = time.monotonic_now()
+///   let elapsed = time.microseconds_between(started, time.monotonic_now())
+///   assert elapsed >= 0
+/// }
+/// ```
+microseconds_between(start: Instant, end: Instant) -> Int {
+  start.microseconds_until(end)
 }
 
 /// Construct a duration by converting whole seconds to milliseconds.
