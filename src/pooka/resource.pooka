@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//// Read files that travel in a package's `priv/` directory.
+//// Use the package name from its manifest and a slash-separated resource path.
+//// The same path works in development, a shipment, and an exported escript.
+
+module resource
+
+import pooka/bit_array
+
+external _Resources from erlang "pooka_resource_ffi" {
+  read(package: String, path: String) -> Result(BitArray, String)
+}
+
+/// The package and path that could not be read.
+class ResourceError(package: String, path: String, message: String)
+
+/// Read the resource's bytes. Create `priv/example.txt` in a package named
+/// `demo` before running this example.
+///
+/// ```pooka
+/// module main
+///
+/// import pooka/resource
+///
+/// main() {
+///   let assert Ok(bytes) = resource.read("demo", "example.txt")
+///   echo bytes
+/// }
+/// ```
+read(package: String, path: String) -> Result(BitArray, ResourceError) {
+  match _Resources.read(package, path) {
+    Ok(bytes) -> Ok(bytes)
+    Error(message) -> Error(ResourceError(package, path, message))
+  }
+}
+
+/// Read a UTF-8 resource. Create `priv/example.txt` in a package named
+/// `demo` before running this example.
+///
+/// ```pooka
+/// module main
+///
+/// import pooka/resource
+///
+/// main() {
+///   let assert Ok(text) = resource.read_text("demo", "example.txt")
+///   echo text
+/// }
+/// ```
+read_text(package: String, path: String) -> Result(String, ResourceError) {
+  let bytes = read(package, path)?
+  match bit_array.to_string(bytes) {
+    Ok(text) -> Ok(text)
+    Error(_) -> Error(
+      ResourceError(package, path, "Resource is not valid UTF-8")
+    )
+  }
+}

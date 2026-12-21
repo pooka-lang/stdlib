@@ -26,4 +26,5 @@ jobs:
           pooka-version: "0.3.3"
       - run: pooka deps download
       - run: pooka test
+      - run: sh test/resource-packaging.sh
       - run: pooka format --check
