@@ -2,6 +2,12 @@
 
 All notable changes to the Pooka standard library are documented in this file.
 
+## Unreleased
+
+### Added
+
+- Add `pooka/resource` to read bytes and UTF-8 text from a package's `priv/` directory in development, shipments, and standalone escripts.
+
 ## 0.6.0 - 2026-12-10
 
 ### Added

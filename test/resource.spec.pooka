@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: Apache-2.0
+
+module resource_test
+
+import pooka/resource
+
+test "resource failures identify the package and path" {
+  let assert Error(problem) = resource.read(
+    "resource_test_package_missing",
+    "example.txt"
+  )
+  assert problem.package == "resource_test_package_missing"
+  assert problem.path == "example.txt"
+  assert problem.message == "Package is not on the code path"
+}
+
+test "paths must stay within the package resource directory" {
+  let assert Error(problem) = resource.read("pooka_stdlib", "nested/../outside")
+  assert problem.message == "Expected a relative resource path"
+  let assert Error(absolute) = resource.read_text("pooka_stdlib", "/tmp/file")
+  assert absolute.message == problem.message
+}
+
+test "package names cannot contain path separators" {
+  let assert Error(problem) = resource.read("../pooka_stdlib", "example.txt")
+  assert problem.message == "Invalid package name"
+}

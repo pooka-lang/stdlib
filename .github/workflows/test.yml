@@ -23,7 +23,8 @@ jobs:
           # elixir-version: "1"
       - uses: peregrinefinch/setup-pooka@v1
         with:
-          pooka-version: "0.3.3"
+          pooka-version: "0.6.0"
       - run: pooka deps download
       - run: pooka test
+      - run: sh test/resource-packaging.sh
       - run: pooka format --check
